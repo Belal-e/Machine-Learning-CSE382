@@ -1,7 +1,7 @@
 from sklearn.model_selection import train_test_split
 import pandas as pd
 
-def split_data(df: pd.DataFrame, target_column: str, test_size: float = 0.3, random_state: int = 42):
+def split_data(df: pd.DataFrame, target_column: str, test_size: float = 0.2, random_state: int = 42):
     X = df.drop(columns=[target_column])
     y = df[target_column]
     
