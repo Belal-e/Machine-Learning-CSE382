@@ -1,0 +1,6 @@
+# Machine Learning and Data Frameworks
+numpy==2.5.4
+pandas==3.0.6
+sklearn==1.9.1
+seaborn==0.13.2
+matplotlib==3.11.2
