@@ -17,7 +17,7 @@ def main():
     datafile = r"data\Raw_data\H2.csv"
     
     # Clean the dataset
-    df, *columns = clean(datafile)
+    df, columns = clean(datafile)
         
     # Split the dataset into training and validation sets
     target_column = 'ADR'  # Replace with your actual target column name

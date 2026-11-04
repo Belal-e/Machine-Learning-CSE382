@@ -111,7 +111,7 @@ def clean(datafile=r'data\Raw_data\H2.csv'):
     calendar_columns.append('ReservationStatusMonth')
     calendar_columns.append('ReservationStatusDay')
 
-    return df, categorical_columns, integer_columns, calendar_columns, float_columns, integer_categorical_columns
+    return df, [categorical_columns, integer_columns, calendar_columns, float_columns, integer_categorical_columns]
 
 if __name__ == "__main__":
     datafile= r"..\..\data\Raw_data\H2.csv" #Enter File Path Heree
