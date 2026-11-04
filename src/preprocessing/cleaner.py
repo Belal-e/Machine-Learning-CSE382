@@ -2,13 +2,14 @@ import pandas as pd
 import numpy as np
 import seaborn as sns
 #import scipy.stats as stats
-import src.data.loader as ld
+#import src.data.loader as ld
 
 def clean(datafile=r'data\Raw_data\H2.csv'):
     #Import Source File for Preprocessing EDA Cleanup
     #datafile= r'..\..\data\Raw_data\H2.csv' #Enter File Path Here
 
-    df = ld.load_dataset(datafile)
+    #df = ld.load_dataset(datafile)
+    df = pd.read_csv(datafile)
     #print(f"Original number of rows: {df.shape[0]}")
     #print(df.head())
     #print(df.info())
