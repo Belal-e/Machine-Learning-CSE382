@@ -14,21 +14,21 @@ datapath = r'data\Raw_data\H2.csv'
 cleaned_data, columns = clean(datapath)
 target = 'ADR'
 
-#print(cleaned_data)
+print(cleaned_data)
 #Fit and transform the training data
 trans = Transformer(columns)
 transformed_data = trans.fit_transform(cleaned_data)
 
-print(transformed_data.shape)
+print(cleaned_data)
 
 
 #Correlation between features and ARD for regression
 
-ARD_Column = transformed_data
+ARD_Column = cleaned_data.ADR
 
 correlation = []
 #drop ADR column
-All_Features = transformed_data.drop("ADR",axis='columns')
+All_Features = cleaned_data.drop("ADR",axis='columns')
 for i in All_Features:
     feature_value = All_Features[i] #this gets all values column wise in feature
 
@@ -53,12 +53,3 @@ plt.show()
 info_gain = mutual_info_regression(All_Features,ARD_Column)
 
 print(info_gain)
-
-
-
-
-
-
-
-
-
