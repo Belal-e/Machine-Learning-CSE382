@@ -12,25 +12,30 @@ from src.preprocessing.splitter import split_data
 from src.preprocessing.cleaner import clean
 from src.preprocessing.transformer import Transformer
 from sklearn.model_selection import KFold
+import skops.io as sio
 
 import warnings
 from sklearn.exceptions import ConvergenceWarning
 warnings.filterwarnings('ignore', category=ConvergenceWarning)
 
 class Classification:
-
-    def __init__(self, x_train: pd.DataFrame, y_train, columns):
-        self.transformer = Transformer(columns)
+    def __init__(self, x_train: pd.DataFrame, y_train, columns, features= None):
+        target = 'IsCanceled'
+        self.transformer = Transformer(columns, features)
         x_train_transformed = self.transformer.fit_transform(x_train)
+        sio.dump(self.transformer, "artifacts/transformers/classification_transformer.skops")
 
-        self.linear_classification_model = LogisticRegression(max_iter=200,random_state=56)
-        self.linear_classification_model.fit(x_train_transformed, y_train)
+        self.logisitic_regression_model = LogisticRegression(max_iter=200,random_state=56)
+        self.logisitic_regression_model.fit(x_train_transformed, y_train)
+        sio.dump(self.logisitic_regression_model, "artifacts/untuned/classification/logisitic_regression_classifier_untuned.skops")
+
         self.KNN_classification_model =  KNeighborsClassifier(n_neighbors=5)
         self.KNN_classification_model.fit(x_train_transformed,y_train)
+        sio.dump(self.KNN_classification_model, "artifacts/untuned/classification/KNN_classifier_untuned.skops")
+
         self.DecisionTreeClassifier_model =  DecisionTreeClassifier(max_depth=25, class_weight='balanced', random_state=42)
         self.DecisionTreeClassifier_model.fit(x_train_transformed,y_train)
-
-
+        sio.dump(self.DecisionTreeClassifier_model, "artifacts/untuned/classification/decision_tree_classifier_untuned.skops")
 
     #classification metrics required
     def classification_metrics(self,y_true, y_pred, y_prob):
@@ -44,12 +49,12 @@ class Classification:
     
     
     #Models    
-    def Linear_Classification(self, val_Data: pd.DataFrame, y_val):
+    def Logistic_Classification(self, val_Data: pd.DataFrame, y_val):
         if 'IsCanceled' in val_Data.columns:
             val_Data = val_Data.drop(columns='IsCanceled')
         x_val_t = self.transformer.transform(val_Data)
-        prediction = self.linear_classification_model.predict(x_val_t)
-        probability = self.linear_classification_model.predict_proba(x_val_t)[:, 1]
+        prediction = self.logisitic_regression_model.predict(x_val_t)
+        probability = self.logisitic_regression_model.predict_proba(x_val_t)[:, 1]
         print(self.classification_metrics(y_val,prediction, probability))
         return prediction
 
@@ -78,7 +83,7 @@ class Classification:
 from sklearn.model_selection import StratifiedKFold
 
 
-def cross_validate(x_train, y_train, columns, n_splits=5):
+def cross_validate(x_train, y_train, columns, features = None, n_splits=5):
     kf = KFold(n_splits=n_splits, shuffle=True, random_state=42)
     rows = []
 
@@ -88,11 +93,11 @@ def cross_validate(x_train, y_train, columns, n_splits=5):
         x_transform, x_val = x_train.iloc[transform_idx], x_train.iloc[val_idx]
         y_transform, y_val = y_train.iloc[transform_idx], y_train.iloc[val_idx]
 
-        clf = Classification(x_transform, y_transform, columns)
+        clf = Classification(x_transform, y_transform, columns, features)
         x_val_t = clf.transformer.transform(x_val)
 
         models = {
-            "Linear": clf.linear_classification_model,
+            "Linear": clf.logisitic_regression_model,
             "KNN": clf.KNN_classification_model,
             "Tree": clf.DecisionTreeClassifier_model,
         }
@@ -108,27 +113,23 @@ def cross_validate(x_train, y_train, columns, n_splits=5):
     return results, summary
 
 #--------------------------------------------Testing Classification-------------------------------------------------
+if __name__ == "__main__":
+    datapath = r'data\Raw_data\H2.csv'
+    #split data
 
-datapath = r'data\Raw_data\H2.csv'
-#split data
+    cleaned_data, columns = clean(datapath)
+    target = 'IsCanceled'
 
-cleaned_data, columns = clean(datapath)
+    filtered_features = ['LeadTime', 'ArrivalDateYear', 'ArrivalDateMonth', 'ArrivalDateWeekNumber', 'ArrivalDateDayOfMonth',
+    'StaysInWeekendNights', 'StaysInWeekNights', 'Adults', 'Children', 'Babies', 'Meal', 'Country', 'MarketSegment', 'DistributionChannel',
+    'IsRepeatedGuest', 'PreviousCancellations', 'PreviousBookingsNotCanceled', 'ReservedRoomType', 'DepositType', 'Agent', 'CustomerType']
 
-target = 'IsCanceled'
+    x_train, x_val, y_train, y_val = split_data(cleaned_data, target, 0.2, 1)
+    # cv_results, cv_summary = cross_validate(x_train, y_train, columns, filtered_features)
+    # print(cv_results)
+    # print(cv_summary)
 
-filtered_features = ['LeadTime', 'ArrivalDateYear', 'ArrivalDateMonth', 'ArrivalDateWeekNumber', 'ArrivalDateDayOfMonth',
-'StaysInWeekendNights', 'StaysInWeekNights', 'Adults', 'Children', 'Babies', 'Meal', 'Country', 'MarketSegment', 'DistributionChannel',
-'IsRepeatedGuest', 'PreviousCancellations', 'PreviousBookingsNotCanceled', 'ReservedRoomType', 'DepositType', 'Agent', 'CustomerType']
-
-x = cleaned_data[filtered_features]
-y = cleaned_data[target].astype(int)
-
-x_train, x_val, y_train, y_val = split_data(pd.concat([x, y], axis=1),target, 0.2,1)
-cv_results, cv_summary = cross_validate(x_train, y_train, columns)
-print(cv_results)
-print(cv_summary)
-
-model = Classification(x_train,y_train,columns)
-model.Linear_Classification(x_val,y_val)
-model.KNN_Classification(x_val,y_val)
-model.DecisionTreeClassifier(x_val,y_val)
+    model = Classification(x_train, y_train, columns, filtered_features)
+    model.Logistic_Classification(x_val, y_val)
+    model.KNN_Classification(x_val, y_val)
+    model.DecisionTreeClassifier(x_val, y_val)

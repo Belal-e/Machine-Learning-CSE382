@@ -23,7 +23,11 @@ def fit_transform(
     train_data: pd.DataFrame,
     columns: Sequence[Sequence[str]],
     features: Optional[Sequence[str]] = None,
-):
+):  
+    '''
+    Columns: This is a list of column groups provided by the clean() function from cleaner
+    Features: Specifies the features to use and scale for this instance of the transformer
+    '''
     selected_features = list(train_data.columns) if features is None else list(features)
     invalid_features = [feature for feature in selected_features if feature not in train_data.columns]
     if invalid_features:

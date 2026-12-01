@@ -100,6 +100,15 @@ def clean(datafile=r'data\Raw_data\H2.csv'):
     # print("Date Columns:", date_columns)
     # print("Count:", len(date_columns))
 
+    #Removing outliers
+    
+    lower_bound = 0
+    upper_bound = df['ADR'].quantile(0.99)
+    df = df[(df['ADR'] >= lower_bound) & (df['ADR'] <= upper_bound)]
+
+    upper_bound = df['LeadTime'].quantile(0.99)
+    df = df[(df['LeadTime'] >= lower_bound) & (df['LeadTime'] <= upper_bound)]
+
     #Split reservation status date into year, month, and day columns
     df['ReservationStatusYear'] = df['ReservationStatusDate'].dt.year
     df['ReservationStatusMonth'] = df['ReservationStatusDate'].dt.month

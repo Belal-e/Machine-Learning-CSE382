@@ -2,13 +2,13 @@ import pandas as pd
 import numpy as np
 from sklearn.linear_model import LinearRegression
 from sklearn.neighbors import KNeighborsRegressor
-from sklearn.tree import DecisionTreeRegressor
+from sklearn.ensemble import RandomForestRegressor
 from src.preprocessing.cleaner import clean
 from src.preprocessing.splitter import split_data
 from src.preprocessing.transformer import Transformer
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import KFold
-
+import skops.io as sio
 
 '''
 Regression Model is trained when making an object
@@ -16,18 +16,25 @@ Models will return output according to data (Right now it just says Score)
 '''
 class Regression:
     #important features according to correlation not used right now because it reduces accuracy
-    filtered_features = ['ReservedRoomType','AssignedRoomType','Children','Adults','ReservationStatusYear','ArrivalDateYear','MarketSegment','Agent']
+    filtered_features = ['ReservedRoomType','AssignedRoomType','Children','Adults','ReservationStatusYear','ArrivalDateYear','MarketSegment','Agent','TotalOfSpecialRequests']
 
-    def __init__(self, x_train: pd.DataFrame, y_train, columns):
-        self.transformer = Transformer(columns)
+    def __init__(self, x_train: pd.DataFrame, y_train, columns, features = None):
+        target = 'ADR'
+        self.transformer = Transformer(columns, features)
         x_train_transformed = self.transformer.fit_transform(x_train)
+        sio.dump(self.transformer, "artifacts/transformers/regression_transformer.skops")
 
         self.linear_regression_model = LinearRegression()
         self.linear_regression_model.fit(x_train_transformed, y_train)
-        self.KNN_regression_model =  KNeighborsRegressor(n_neighbors=5)
+        sio.dump(self.linear_regression_model, "artifacts/untuned/regression/linear_regression_untuned.skops")
+
+        self.KNN_regression_model =  KNeighborsRegressor()
         self.KNN_regression_model.fit(x_train_transformed,y_train)
-        self.DecisionTreeRegressor_model =  DecisionTreeRegressor(max_depth=25, random_state=42)
-        self.DecisionTreeRegressor_model.fit(x_train_transformed,y_train)
+        sio.dump(self.KNN_regression_model, "artifacts/untuned/regression/knn_regressor_untuned.skops")
+
+        self.RandomForestRegressor_model =  RandomForestRegressor(max_depth = 20)
+        self.RandomForestRegressor_model.fit(x_train_transformed,y_train)
+        sio.dump(self.RandomForestRegressor_model, "artifacts/untuned/regression/random_forest_regressor_untuned.skops")
 
 
 
@@ -38,7 +45,7 @@ class Regression:
             "MAE": mean_absolute_error(y_true, y_pred),
             "MSE": mse,
             "RMSE": np.sqrt(mse),
-            "R2": r2_score(y_true, y_pred),
+            "R2": r2_score(y_true, y_pred)
         }
     
     
@@ -59,18 +66,18 @@ class Regression:
         print(self.regression_metrics(y_val,prediction))
         return prediction
 
-    def DecisionTreeRegressor(self, val_Data: pd.DataFrame, y_val):
+    def RandomForestRegressor(self, val_Data: pd.DataFrame, y_val):
         if 'ADR' in val_Data.columns:
             val_Data = val_Data.drop(columns='ADR')
         x_val_t = self.transformer.transform(val_Data)
-        prediction = self.DecisionTreeRegressor_model.predict(x_val_t)
+        prediction = self.RandomForestRegressor_model.predict(x_val_t)
         print(self.regression_metrics(y_val,prediction))
         return prediction
         
         
         
 #--------------------------------------------Functions----------------------------------------------------------
-def cross_validate(x_train, y_train, columns, n_splits=5):
+def cross_validate(x_train, y_train, columns, features = None, n_splits=5):
     kf = KFold(n_splits=n_splits, shuffle=True, random_state=42)
     rows = []
 
@@ -80,13 +87,13 @@ def cross_validate(x_train, y_train, columns, n_splits=5):
         x_tr, x_va = x_train.iloc[tr_idx], x_train.iloc[va_idx]
         y_tr, y_va = y_train.iloc[tr_idx], y_train.iloc[va_idx]
 
-        reg = Regression(x_tr, y_tr, columns)
+        reg = Regression(x_tr, y_tr, columns, features)
         x_va_t = reg.transformer.transform(x_va)
 
         models = {
             "Linear": reg.linear_regression_model,
             "KNN": reg.KNN_regression_model,
-            "Tree": reg.DecisionTreeRegressor_model,
+            "Tree": reg.RandomForestRegressor_model,
         }
 
         for name, m in models.items():
@@ -98,27 +105,26 @@ def cross_validate(x_train, y_train, columns, n_splits=5):
     return results, summary
 
 #--------------------------------------------Testing Regression-------------------------------------------------
+if __name__ == "__main__":
+    #Data location
+    datapath = r'data\Raw_data\H2.csv'
 
-
-#Data location
-datapath = r'data\Raw_data\H2.csv'
-
-#preprocess data
-cleaned_data, columns = clean(datapath)
-target = 'ADR'
-
-#split data
-x_train, x_val, y_train, y_val = split_data(cleaned_data, target, test_size = 0.2)
-cv_results, cv_summary = cross_validate(x_train, y_train, columns)
-print(cv_results)
-print(cv_summary)
-#Fit and transform the training data
-'''
-trans = Transformer(columns)
-x_train_transformed = trans.fit_transform(x_train)
-x_val_transformed = trans.transform(x_val)
-'''
-model = Regression(x_train,y_train,columns)
-model.Linear_Regression(x_val,y_val)
-model.KNN_Regression(x_val,y_val)
-model.DecisionTreeRegressor(x_val,y_val)
+    #preprocess data
+    cleaned_data, columns = clean(datapath)
+    target = 'ADR'
+    filtered_features = ['ReservedRoomType','AssignedRoomType','Children','Adults','ReservationStatusYear','ArrivalDateYear','MarketSegment','Agent']
+    #split data
+    x_train, x_val, y_train, y_val = split_data(cleaned_data, target, test_size = 0.2)
+    # cv_results, cv_summary = cross_validate(x_train, y_train, columns)
+    # print(cv_results)
+    # print(cv_summary)
+    #Fit and transform the training data
+    '''
+    trans = Transformer(columns)
+    x_train_transformed = trans.fit_transform(x_train)
+    x_val_transformed = trans.transform(x_val)
+    '''
+    model = Regression(x_train, y_train, columns, filtered_features)
+    model.Linear_Regression(x_val, y_val)
+    model.KNN_Regression(x_val, y_val)
+    model.RandomForestRegressor(x_val, y_val)

@@ -1,0 +1,1 @@
+This folder holds the saved weights and parameters for each step in the training pipeline.
