@@ -4,6 +4,10 @@ import pandas as pd
 import numpy as np
 from typing import Sequence, Optional
 
+#sin cos encoding for cyclical features
+def sin_cos_encoder(column, cycle):
+    return np.column_stack((np.sin(2 * np.pi * column / cycle), np.cos(2 * np.pi * column / cycle)))
+
 class Transformer:
     def __init__(self, columns: Sequence[Sequence[str]], features: Optional[Sequence[str]] = None):
         self.columns = columns
@@ -47,8 +51,8 @@ def fit_transform(
         return [calendar[index] for index in indices if index < len(calendar) and calendar[index] in selected]
 
     #sin cos encoding for cyclical features
-    def sin_cos_encoder(column, cycle):
-        return np.column_stack((np.sin(2 * np.pi * column / cycle), np.cos(2 * np.pi * column / cycle)))
+    # def sin_cos_encoder(column, cycle):
+    #     return np.column_stack((np.sin(2 * np.pi * column / cycle), np.cos(2 * np.pi * column / cycle)))
 
     le = OneHotEncoder(handle_unknown='ignore')
     scaler = StandardScaler()
