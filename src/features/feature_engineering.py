@@ -79,10 +79,3 @@ def get_regression_features(include_sparse: bool = False, include_engineered: bo
         features.extend(REGRESSION_ENGINEERED_FEATURES)
 
     return features
-
-
-def handle_features(df):
-    '''
-    Add PCA and LDA
-    '''
-    pass
