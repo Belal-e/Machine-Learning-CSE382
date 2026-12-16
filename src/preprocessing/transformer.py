@@ -1,5 +1,6 @@
 from sklearn.preprocessing import OneHotEncoder, StandardScaler, FunctionTransformer
 from sklearn.compose import ColumnTransformer
+from sklearn.base import BaseEstimator, TransformerMixin
 import pandas as pd
 import numpy as np
 from typing import Sequence, Optional
@@ -8,19 +9,24 @@ from typing import Sequence, Optional
 def sin_cos_encoder(column, cycle):
     return np.column_stack((np.sin(2 * np.pi * column / cycle), np.cos(2 * np.pi * column / cycle)))
 
-class Transformer:
+class Transformer(TransformerMixin, BaseEstimator):
     def __init__(self, columns: Sequence[Sequence[str]], features: Optional[Sequence[str]] = None):
         self.columns = columns
         self.features = features
-        self.column_transformer = None
+        self.column_transformer: Optional[ColumnTransformer] = None
 
-    def fit_transform(self, train_data: pd.DataFrame):
-        transformed_data, self.column_transformer = fit_transform(train_data, self.columns, self.features)
-        return transformed_data
+    def set_unfitted_column_transformer(self, data: pd.DataFrame) -> ColumnTransformer:
+        self.column_transformer = _create_column_transformer(data, self.columns, self.features)
+        return self.column_transformer
+
+    def fit(self, X: pd.DataFrame, y=None):
+        column_transformer = self.set_unfitted_column_transformer(X)
+        column_transformer.fit(X, y)
+        return self
 
     def transform(self, test_data: pd.DataFrame):
         if self.column_transformer is None:
-            raise ValueError("The transformer has not been fitted yet. Call fit_transform first.")
+            raise ValueError("The transformer has not been fitted yet. Call fit first.")
         return transform(test_data, self.column_transformer)
 
 def fit_transform(
@@ -28,12 +34,20 @@ def fit_transform(
     columns: Sequence[Sequence[str]],
     features: Optional[Sequence[str]] = None,
 ):  
+    column_transformer = _create_column_transformer(train_data, columns, features)
+    return column_transformer.fit_transform(train_data), column_transformer
+
+def _create_column_transformer(
+    data: pd.DataFrame,
+    columns: Sequence[Sequence[str]],
+    features: Optional[Sequence[str]] = None,
+) -> ColumnTransformer:
     '''
     Columns: This is a list of column groups provided by the clean() function from cleaner
     Features: Specifies the features to use and scale for this instance of the transformer
     '''
-    selected_features = list(train_data.columns) if features is None else list(features)
-    invalid_features = [feature for feature in selected_features if feature not in train_data.columns]
+    selected_features = list(data.columns) if features is None else list(features)
+    invalid_features = [feature for feature in selected_features if feature not in data.columns]
     if invalid_features:
         raise ValueError(f"Selected features are missing from training data: {invalid_features}")
     if not selected_features:
@@ -46,15 +60,9 @@ def fit_transform(
             return []
         return [column for column in columns[group_index] if column in selected]
 
-    calendar = columns[2] if len(columns) > 2 else []
-    def calendar_columns(indices):
-        return [calendar[index] for index in indices if index < len(calendar) and calendar[index] in selected]
+    def selected_calendar_columns(names):
+        return [name for name in names if name in selected]
 
-    #sin cos encoding for cyclical features
-    # def sin_cos_encoder(column, cycle):
-    #     return np.column_stack((np.sin(2 * np.pi * column / cycle), np.cos(2 * np.pi * column / cycle)))
-
-    le = OneHotEncoder(handle_unknown='ignore')
     scaler = StandardScaler()
     day_transformer = FunctionTransformer(sin_cos_encoder, kw_args={'cycle': 31})
     week_year_transformer = FunctionTransformer(sin_cos_encoder, kw_args={'cycle': 52})
@@ -62,18 +70,39 @@ def fit_transform(
     scaler_columns = (
         available(1)
         + available(3)
-        + calendar_columns([0, 3])
+        + selected_calendar_columns(['ArrivalDateYear', 'ReservationStatusYear'])
     )
     encoder_columns = available(0)
-    week_columns = calendar_columns([1])
-    day_columns = calendar_columns([2, 5])
-    month_columns = calendar_columns([4])
+    country_columns = [column for column in encoder_columns if column == 'Country']
+    agent_columns = [column for column in encoder_columns if column == "Agent"]
+    other_encoder_columns = [column for column in encoder_columns if column not in ("Country", "Agent")]
+    week_columns = selected_calendar_columns(['ArrivalDateWeekNumber'])
+    day_columns = selected_calendar_columns(['ArrivalDateDayOfMonth', 'ReservationStatusDay'])
+    month_columns = selected_calendar_columns(['ArrivalDateMonth', 'ReservationStatusMonth'])
+
 
     transformers = []
-    if scaler_columns:
-        transformers.append(('scaler', scaler, scaler_columns))
-    if encoder_columns:
-        transformers.append(('encoder', le, encoder_columns))
+    if other_encoder_columns:
+        transformers.append((
+            'encoder',
+            OneHotEncoder(handle_unknown='ignore'),
+            other_encoder_columns,
+        ))
+    if country_columns:
+        transformers.append((
+            'country_encoder',
+            OneHotEncoder(handle_unknown='infrequent_if_exist', min_frequency=500),
+            country_columns,
+        ))
+    if agent_columns:
+        transformers.append((
+            "agent_encoder",
+            OneHotEncoder(
+                handle_unknown="infrequent_if_exist",
+                min_frequency=500,
+            ),
+            agent_columns,
+        ))
     if week_columns:
         transformers.append(('week_year', week_year_transformer, week_columns))
     if day_columns:
@@ -81,8 +110,34 @@ def fit_transform(
     if month_columns:
         transformers.append(('month', month_transformer, month_columns))
 
+    assigned_columns = set(
+        scaler_columns + encoder_columns + week_columns + day_columns + month_columns + available(4)
+    )
+    engineered_columns = [
+        feature for feature in selected_features if feature not in assigned_columns
+    ]
+    engineered_numeric_columns = [
+        feature for feature in engineered_columns
+        if pd.api.types.is_numeric_dtype(data[feature])
+        and not pd.api.types.is_bool_dtype(data[feature])
+    ]
+    engineered_categorical_columns = [
+        feature for feature in engineered_columns
+        if feature not in engineered_numeric_columns
+    ]
+    scaler_columns += engineered_numeric_columns
+    if scaler_columns:
+        transformers.insert(0, ('scaler', scaler, scaler_columns))
+    if engineered_categorical_columns:
+        transformers.append((
+            'engineered_encoder',
+            OneHotEncoder(handle_unknown='ignore'),
+            engineered_categorical_columns,
+        ))
+    scaler_columns += engineered_numeric_columns
+
     transformed_columns = set(
-        scaler_columns + encoder_columns + week_columns + day_columns + month_columns
+        scaler_columns + encoder_columns + week_columns + day_columns + month_columns + engineered_categorical_columns
     )
     passthrough_columns = [
         feature for feature in selected_features if feature not in transformed_columns
@@ -90,8 +145,7 @@ def fit_transform(
     if passthrough_columns:
         transformers.append(('passthrough', 'passthrough', passthrough_columns))
 
-    column_transformer = ColumnTransformer(transformers=transformers, remainder='drop')
-    return column_transformer.fit_transform(train_data), column_transformer
+    return ColumnTransformer(transformers=transformers, remainder='drop')
 
 def transform(test_data: pd.DataFrame, column_transformer: ColumnTransformer):
     return column_transformer.transform(test_data)

@@ -56,6 +56,8 @@ def clean(datafile=r'data\Raw_data\H2.csv'):
     df['ReservationStatusDate'] = pd.to_datetime(df['ReservationStatusDate'])
     #print(df['ReservationStatusDate'].head())
 
+    df['ArrivalDateMonth'] = pd.to_datetime(df['ArrivalDateMonth'], format='%B').dt.month
+
     # Converting Children from float to int
     #print(df['Children'].dtype)
     df['Children'] = df['Children'].astype(int)
@@ -76,12 +78,12 @@ def clean(datafile=r'data\Raw_data\H2.csv'):
     # print("Count:", len(categorical_columns))
 
     # Integer Columns (12 out of 30 columns)
-    integer_columns = df.select_dtypes(include=['int64']).columns.difference(['IsCanceled', 'IsRepeatedGuest', 'ArrivalDateYear', 'ArrivalDateWeekNumber', 'ArrivalDateDayOfMonth']).to_list()
+    integer_columns = df.select_dtypes(include=['int64']).columns.difference(['IsCanceled', 'IsRepeatedGuest', 'ArrivalDateYear', 'ArrivalDateMonth', 'ArrivalDateWeekNumber', 'ArrivalDateDayOfMonth']).to_list()
     # print("Integer Columns:", integer_columns)
     # print("Count:", len(integer_columns))
 
     # Calendar Columns (3 out of 30 columns)
-    calendar_columns = ['ArrivalDateYear', 'ArrivalDateWeekNumber', 'ArrivalDateDayOfMonth']
+    calendar_columns = ['ArrivalDateYear', 'ArrivalDateMonth', 'ArrivalDateWeekNumber', 'ArrivalDateDayOfMonth']
     # print("Calendar Columns:", calendar_columns)
     # print("Count:", len(calendar_columns))
 
