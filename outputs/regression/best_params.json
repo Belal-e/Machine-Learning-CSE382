@@ -1,0 +1,23 @@
+{
+  "ridge": {
+    "model__alpha": 3.4702669886504163
+  },
+  "knn": {
+    "model__weights": "distance",
+    "model__p": 1,
+    "model__n_neighbors": 9
+  },
+  "random_forest": {
+    "model__max_depth": null,
+    "model__max_features": 0.5,
+    "model__min_samples_leaf": 2,
+    "model__n_estimators": 349
+  },
+  "hist_gradient_boosting": {
+    "model__l2_regularization": 6.245139574743075,
+    "model__learning_rate": 0.184783006392545,
+    "model__max_depth": 10,
+    "model__max_iter": 349,
+    "model__min_samples_leaf": 18
+  }
+}

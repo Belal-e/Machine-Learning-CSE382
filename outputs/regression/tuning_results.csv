@@ -1,0 +1,9 @@
+model,version,cv_RMSE,cv_MAE,cv_R2,seconds
+ridge,baseline,23.2245,16.473,0.6483,1.3684
+ridge,tuned,23.2239,16.4751,0.6483,10.8754
+knn,baseline,23.1498,15.3611,0.6505,6.1254
+knn,tuned,21.3714,13.7779,0.7021,237.4489
+random_forest,baseline,15.7627,8.8632,0.8378,53.3303
+random_forest,tuned,15.5229,8.8705,0.8427,642.2982
+hist_gradient_boosting,baseline,16.3372,10.5437,0.8258,6.1502
+hist_gradient_boosting,tuned,15.197,9.3721,0.8493,108.4412

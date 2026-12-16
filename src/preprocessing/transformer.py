@@ -134,7 +134,6 @@ def _create_column_transformer(
             OneHotEncoder(handle_unknown='ignore'),
             engineered_categorical_columns,
         ))
-    scaler_columns += engineered_numeric_columns
 
     transformed_columns = set(
         scaler_columns + encoder_columns + week_columns + day_columns + month_columns + engineered_categorical_columns
