@@ -1,6 +1,11 @@
 # Machine Learning and Data Frameworks
-numpy==2.5.4
+numpy==2.5.5
 pandas==3.0.6
-sklearn==1.9.1
 seaborn==0.13.2
 matplotlib==3.11.2
+scikit-learn==1.10.0
+scipy==1.18.1
+
+# Model serialization
+skops==0.16.0
+joblib==1.6.0

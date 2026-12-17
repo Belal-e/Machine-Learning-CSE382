@@ -1,0 +1,4 @@
+algorithm,rows_scored,noise_rows_excluded,clusters_scored,silhouette_score,davies_bouldin_score,status
+kmeans,52160,0,8,0.21206378294820435,1.387044174609195,ok
+dbscan,52160,1055,8,0.22270047784970742,1.7102269510798482,ok
+agglomerative,30000,0,8,0.1779631388996133,1.5146491727985403,ok

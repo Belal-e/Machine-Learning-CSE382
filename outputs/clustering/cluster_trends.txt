@@ -1,0 +1,77 @@
+CLUSTER TRENDS BY ALGORITHM
+
+Data: 52,160 bookings (rows with TotalNights > 20 removed).
+Clustering features: ADR, LeadTime, Adults, MarketSegment, ReservedRoomType, TotalNights, HasSpecialRequests, HasChildrenOrBabies.
+
+How to read:
+- Numbers for ADR, lead time (days), nights and adults are cluster medians. Percentages next to a category are the share of the cluster's rows in that category.
+- "Cancel" is the share of the cluster's bookings that were cancelled. The overall rate is 29.8%.
+- Cancellation, country, meal, agent, deposit type and repeat-guest status were NOT used for clustering. They are profiling variables only.
+- HasSpecialRequests is a clustering feature and also tracks cancellation (bookings with requests cancel less). Part of this may be timing, since requests build up after booking.
+- Agglomerative was run on a 30,000-row sample, so its cluster sizes are not comparable to the other two.
+- DBSCAN cluster -1 is noise (rows that belong to no dense cluster).
+
+
+==============================================================
+K-MEANS (8 clusters, 52,160 rows)
+==============================================================
+
+Cluster 0: Mainstream, with special requests. 12,055 rows (23.1%). Lead time 31, ADR 108, 3 nights, 2 adults, requests made. Cancel 20% (below average). Online TA 84%, room A 78%, Transient 87%, varied nationalities (PRT 20%).
+
+Cluster 1: Long stays. 2,897 rows (5.6%). 7 nights, lead time 74, ADR 100, 2 adults, requests made. Cancel 41% (above average). Online TA 72%, room A 65%, Transient 89%.
+
+Cluster 2: Long lead, no requests, highest cancellation. 4,525 rows (8.7%). Lead time 180, ADR 95, 3 nights, 2 adults, no requests. Cancel 51%, the highest of all k-means clusters. Least Online-heavy of the long-lead groups (Online TA 50%), No Deposit only 91% (others are 99-100%), Transient 73%, PRT 28%.
+
+Cluster 3: Long lead, with requests. 4,898 rows (9.4%). Lead time 175, ADR 100, 3 nights, 2 adults, requests made. Cancel 28% (about average). Median arrival year 2017 (others 2016). Online TA 82%, GBR is the top country (15%).
+
+Cluster 4: Premium room D, 3 adults. 4,201 rows (8.1%). ADR 160 (highest), 3 adults, lead time 71, 3 nights, requests made. Cancel 38%. Room D 79% (assigned D 77%), Online TA 89%, BB 91%, FRA is the top country (16%).
+
+Cluster 5: Short-lead solo travelers. 8,232 rows (15.8%). Lead time 11, 1 adult, 2 nights, ADR 88, no requests. Cancel 18% (lowest). Most cross-channel cluster: Online TA only 36%, TA/TO 59%. PRT 45%, repeat guests 15% (other clusters 0-2%), agent Unknown 34%.
+
+Cluster 6: Families with children or babies. 4,758 rows (9.1%). Children/babies present, median 3 guests (2 adults), ADR 141, lead time 63, 3 nights, requests made. Cancel 33%. Wider room mix: reserved room A only 49% (assigned A 38%). Online TA 77%, BB 90%.
+
+Cluster 7: Mainstream, no requests. 10,594 rows (20.3%). Lead time 34, ADR 96, 3 nights, 2 adults, no requests. Cancel 34%. Earliest arrivals: median month 5 (May), versus 6-7 for the other clusters. Online TA 53%, room A 79%, PRT 27%.
+
+
+==============================================================
+DBSCAN (8 clusters + noise, 52,160 rows; 1,055 noise rows = 2.0%)
+==============================================================
+
+Cluster -1 (noise): Unusual combinations. 1,055 rows (2.0%). Median 1 adult with children/babies present, 4 nights, lead time 64, ADR 106, requests made. Cancel 36%. Mixed room types (reserved room A only 36%), Online TA 62%.
+
+Cluster 0: Short-lead solo, no requests. 6,484 rows (12.4%). Lead time 16, 1 adult, 2 nights, ADR 88, no requests. Cancel 23%. Cross-channel: Online TA only 26%, TA/TO 59%, Transient only 64% (lowest). PRT 45%, repeat guests 9%, agent Unknown 33%.
+
+Cluster 1: Mainstream, with requests (largest cluster). 17,428 rows (33.4%). Lead time 56, ADR 106, 3 nights, 2 adults, requests made. Cancel 23%. Online TA 84%, TA/TO 92%, room A 77%, PRT 18%.
+
+Cluster 2: Short-lead solo, with requests. 3,367 rows (6.5%). Lead time 14, 1 adult, 2 nights, ADR 95, requests made. Cancel 17% (lowest of all DBSCAN clusters). Online TA 65%, repeat guests 18% (highest), PRT 37%.
+
+Cluster 3: Mainstream, no requests. 15,423 rows (29.6%). Lead time 58, ADR 96, 3 nights, 2 adults, no requests. Cancel 40%. Online TA 55%, room A 78%, PRT 26%.
+
+Cluster 4: Families with requests. 2,590 rows (5.0%). Children/babies present, 3 guests (2 adults), ADR 140, lead time 58, 3 nights, 2 requests (median). Cancel 22%. Wide room mix (reserved A 57%, assigned A 40%), Online TA 80%, BB 90%.
+
+Cluster 5: Premium room D, 3 adults, no requests. 1,746 rows (3.3%). ADR 151, lead time 83, 3 nights, 3 adults, no requests. Cancel 56% (highest of all DBSCAN clusters). Room D 72%, Online TA 79%, PRT only 13%.
+
+Cluster 6: Families without requests. 1,543 rows (3.0%). Children/babies present, 3 guests (2 adults), ADR 152 (highest), lead time 66, 3 nights, no requests. Cancel 55%. Reserved room A leads (45%) but the most common assigned room is F (38%). Online TA 78%, BB 91%.
+
+Cluster 7: Premium room D, 3 adults, with requests. 2,524 rows (4.8%). ADR 150, lead time 73, 3 nights, 3 adults, requests made. Cancel 23%. Room D 73%, Online TA 85%, FRA is the top country (17%).
+
+
+==============================================================
+AGGLOMERATIVE (8 clusters, 30,000-row sample)
+==============================================================
+
+Cluster 0: Short-lead solo travelers. 5,111 rows (17.0%). Lead time 10, 1 adult, 2 nights, ADR 88, no requests. Cancel 19%. Cross-channel: Online TA only 38%, TA/TO 59%. PRT 46%, repeat guests 15%, agent Unknown 35%.
+
+Cluster 1: Families with children or babies. 2,786 rows (9.3%). Children/babies present, 3 guests (2 adults), ADR 140, lead time 62, 3 nights, requests made. Cancel 34%. Wide room mix (reserved A 48%, assigned A 37%), Online TA 77%, BB 90%.
+
+Cluster 2: Long stays. 2,600 rows (8.7%). 6 nights, lead time 87, ADR 110, 2 adults, requests made. Cancel 37%. Room D 50%, Online TA 86%, FRA is the top country (17%).
+
+Cluster 3: Mainstream, with requests. 6,115 rows (20.4%). Lead time 32, ADR 110, 3 nights, 2 adults, requests made. Cancel 20%. Online TA 84%, room A 83%, PRT 19%. Lowest BB share of any agglomerative cluster (66%).
+
+Cluster 4: Mainstream, no requests. 6,975 rows (23.2%). Lead time 43, ADR 98, 3 nights, 2 adults, no requests. Cancel 38%. Online TA 60%, room A 80%, PRT 23%.
+
+Cluster 5: Premium room D, 3 adults, with requests. 2,341 rows (7.8%). ADR 150, lead time 73, 3 nights, 3 adults, requests made. Cancel 36%. Room D 71%, Online TA 82%, BB 92%, FRA is the top country (14%).
+
+Cluster 6: Very long lead, no requests. 1,731 rows (5.8%). Lead time 190 (longest), ADR 89, 3 nights, 2 adults, no requests. Cancel 43%. The only cluster where Offline TA/TO (48%) is the top market segment. Transient only 56%, No Deposit 86% (lowest), PRT 41%, agent 9 only 18%.
+
+Cluster 7: Long lead, with requests. 2,341 rows (7.8%). Lead time 173, ADR 100, 3 nights, 2 adults, requests made. Cancel 28% (about average). Median arrival year 2017 (others 2016). Online TA 80%, GBR is the top country (15%).

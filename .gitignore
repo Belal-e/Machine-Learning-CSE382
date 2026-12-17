@@ -15,4 +15,4 @@ __pycache__/
 *.so
 
 *.skops
-*.pngartifacts/tuned/regression/random_forest_tuned.skops
+artifacts/tuned/regression/random_forest_tuned.skops

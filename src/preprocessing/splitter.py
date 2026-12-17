@@ -32,4 +32,16 @@ def filter_train_outliers(
         leadtime_cap = X_train["LeadTime"].quantile(quantile)
         mask = mask & (X_train["LeadTime"] <= leadtime_cap)
 
+    if "TotalNights" not in X_train.columns:
+        if "StaysInWeekendNights" in X_train.columns and "StaysInWeekNights" in X_train.columns:
+            total_nights = X_train["StaysInWeekendNights"] + X_train["StaysInWeekNights"]
+        else:
+            total_nights = None
+    else:
+        total_nights = X_train["TotalNights"]
+
+    if total_nights is not None:
+        total_nights_cap = 20
+        mask = mask & (total_nights <= total_nights_cap)
+
     return X_train.loc[mask].copy(), y_train.loc[mask].copy()

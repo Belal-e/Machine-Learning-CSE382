@@ -31,6 +31,20 @@ REGRESSION_ENGINEERED_FEATURES = [
     "HasChildrenOrBabies",
 ]
 
+CLUSTERING_CORE_FEATURES = [
+    "ADR",
+    "LeadTime",
+    "Adults",
+    "MarketSegment",
+    "ReservedRoomType",
+]
+
+CLUSTERING_ENGINEERED_FEATURES = [
+    "TotalNights",
+    "HasSpecialRequests",
+    "HasChildrenOrBabies"
+]
+
 REGRESSION_SPARSE_CANDIDATES = [ #not really useful, mostly 0
     "Babies",
     "IsRepeatedGuest",
@@ -63,6 +77,17 @@ def add_booking_features(df: pd.DataFrame) -> pd.DataFrame:
     data["WeekendNightRatio"] = data["StaysInWeekendNights"] / (data["TotalNights"] + 1e-6)
     data["HasChildrenOrBabies"] = ((data["Children"] > 0) | (Babies > 0)).astype(int)
 
+    if {"ReservedRoomType", "AssignedRoomType"}.issubset(data.columns):
+        data["RoomChanged"] = (
+            data["ReservedRoomType"].astype(str).str.strip()
+            != data["AssignedRoomType"].astype(str).str.strip()
+        ).astype(int)
+    else:
+        data["RoomChanged"] = 0
+
+    if "TotalOfSpecialRequests" in data.columns:
+        data["HasSpecialRequests"] = (data["TotalOfSpecialRequests"] > 0).astype(int)
+
     return data
 
 
@@ -79,3 +104,13 @@ def get_regression_features(include_sparse: bool = False, include_engineered: bo
         features.extend(REGRESSION_ENGINEERED_FEATURES)
 
     return features
+
+
+def get_clustering_features(include_engineered: bool = True) -> list[str]:
+    features = list(CLUSTERING_CORE_FEATURES)
+
+    if include_engineered:
+        features.extend(CLUSTERING_ENGINEERED_FEATURES)
+
+    return features
+
