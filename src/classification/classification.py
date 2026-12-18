@@ -100,7 +100,7 @@ def cross_validate(x_train, y_train, columns, features = None, n_splits=5):
         y_transform, y_val = y_train.iloc[transform_idx], y_train.iloc[val_idx]
 
         clf = Classification(x_transform, y_transform, columns, features)
-        x_val_t = clf.transformer.transform(x_val)
+        x_val_t = clf.transformer.transform(add_booking_features(x_val))
 
         models = {
             "Linear": clf.logisitic_regression_model,
