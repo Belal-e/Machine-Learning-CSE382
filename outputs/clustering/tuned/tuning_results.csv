@@ -1,0 +1,7 @@
+model,version,silhouette,davies_bouldin,clusters,train_seconds
+kmeans,baseline,0.212,1.3873,8,22.2049
+kmeans,tuned,0.235,1.3991,8,332.9285
+dbscan,baseline,0.2227,1.7102,8,38.8351
+dbscan,tuned,0.3471,1.3021,2,683.117
+agglomerative,baseline,0.178,1.5146,8,27.0961
+agglomerative,tuned,0.3787,0.984,5,422.2485

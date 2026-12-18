@@ -1,0 +1,16 @@
+{
+  "kmeans": {
+    "init": "random",
+    "n_clusters": 8,
+    "n_init": 11
+  },
+  "dbscan": {
+    "eps": 2.9247746304049858,
+    "min_samples": 177
+  },
+  "agglomerative": {
+    "linkage": "average",
+    "metric": "euclidean",
+    "n_clusters": 5
+  }
+}

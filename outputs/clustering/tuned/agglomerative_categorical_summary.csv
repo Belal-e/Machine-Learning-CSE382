@@ -1,0 +1,61 @@
+cluster,feature,top_category,top_category_count,cluster_rows,top_category_share
+0,IsCanceled,1,38,70,0.5428571428571428
+0,Meal,BB       ,64,70,0.9142857142857143
+0,Country,AGO,12,70,0.17142857142857143
+0,MarketSegment,Online TA,46,70,0.6571428571428571
+0,DistributionChannel,TA/TO,51,70,0.7285714285714285
+0,IsRepeatedGuest,0,70,70,1.0
+0,ReservedRoomType,A               ,26,70,0.37142857142857144
+0,AssignedRoomType,A               ,24,70,0.34285714285714286
+0,DepositType,No Deposit     ,70,70,1.0
+0,Agent,          9,37,70,0.5285714285714286
+0,CustomerType,Transient,68,70,0.9714285714285714
+0,ReservationStatus,Canceled,34,70,0.4857142857142857
+1,IsCanceled,0,20865,29616,0.7045178282009724
+1,Meal,BB       ,22899,29616,0.7731969205834684
+1,Country,PRT,7237,29616,0.24436115613182063
+1,MarketSegment,Online TA,19550,29616,0.6601161534305781
+1,DistributionChannel,TA/TO,24732,29616,0.8350891410048622
+1,IsRepeatedGuest,0,28650,29616,0.9673824959481362
+1,ReservedRoomType,A               ,21263,29616,0.7179565099945975
+1,AssignedRoomType,A               ,18723,29616,0.6321920583468396
+1,DepositType,No Deposit     ,29231,29616,0.9870002701242572
+1,Agent,          9,16089,29616,0.5432536466774717
+1,CustomerType,Transient,24817,29616,0.8379592112371691
+1,ReservationStatus,Check-Out,20865,29616,0.7045178282009724
+2,IsCanceled,0,1,1,1.0
+2,Meal,BB       ,1,1,1.0
+2,Country,FRA,1,1,1.0
+2,MarketSegment,Direct,1,1,1.0
+2,DistributionChannel,Direct,1,1,1.0
+2,IsRepeatedGuest,0,1,1,1.0
+2,ReservedRoomType,E               ,1,1,1.0
+2,AssignedRoomType,A               ,1,1,1.0
+2,DepositType,No Deposit     ,1,1,1.0
+2,Agent,         14,1,1,1.0
+2,CustomerType,Transient,1,1,1.0
+2,ReservationStatus,Check-Out,1,1,1.0
+3,IsCanceled,0,72,120,0.6
+3,Meal,BB       ,118,120,0.9833333333333333
+3,Country,PRT,23,120,0.19166666666666668
+3,MarketSegment,Online TA,101,120,0.8416666666666667
+3,DistributionChannel,TA/TO,103,120,0.8583333333333333
+3,IsRepeatedGuest,0,120,120,1.0
+3,ReservedRoomType,B               ,114,120,0.95
+3,AssignedRoomType,B               ,97,120,0.8083333333333333
+3,DepositType,No Deposit     ,120,120,1.0
+3,Agent,          9,96,120,0.8
+3,CustomerType,Transient,74,120,0.6166666666666667
+3,ReservationStatus,Check-Out,72,120,0.6
+4,IsCanceled,1,115,193,0.5958549222797928
+4,Meal,BB       ,148,193,0.7668393782383419
+4,Country,PRT,49,193,0.2538860103626943
+4,MarketSegment,Online TA,123,193,0.6373056994818653
+4,DistributionChannel,TA/TO,135,193,0.6994818652849741
+4,IsRepeatedGuest,0,188,193,0.9740932642487047
+4,ReservedRoomType,A               ,135,193,0.6994818652849741
+4,AssignedRoomType,A               ,128,193,0.6632124352331606
+4,DepositType,No Deposit     ,193,193,1.0
+4,Agent,          9,97,193,0.5025906735751295
+4,CustomerType,Transient,179,193,0.927461139896373
+4,ReservationStatus,Canceled,83,193,0.43005181347150256

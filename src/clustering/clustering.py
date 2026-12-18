@@ -2,6 +2,7 @@ from sklearn.cluster import KMeans, DBSCAN, AgglomerativeClustering
 from sklearn.metrics import davies_bouldin_score, silhouette_score
 from sklearn.neighbors import NearestNeighbors
 from sklearn.decomposition import PCA
+import os
 import pandas as pd
 from src.preprocessing.cleaner import clean
 from src.preprocessing.splitter import filter_train_outliers
@@ -36,21 +37,51 @@ class Clustering:
 
         self.kmeans_model = KMeans(n_clusters=K, random_state=random_state)
         self.dbscan_model = DBSCAN(eps=1.8, min_samples=130)
-        self.agglomerative_model = AgglomerativeClustering(n_clusters = K, compute_distances=True, distance_threshold = None)
+        self.agglomerative_model = AgglomerativeClustering(n_clusters=K, compute_distances=True, distance_threshold = None)
 
-    def fit(self):
-        self.dbscan_model.fit(self.x_train_transformed)
-        sio.dump(self.dbscan_model, "artifacts/untuned/clustering/dbscan_untuned.skops")
-
-        self.kmeans_model.fit(self.x_train_transformed)
-        sio.dump(self.kmeans_model, "artifacts/untuned/clustering/kmeans_untuned.skops")
-
-        self.agglomerative_model.fit(
-            self.x_train_transformed[self.sample_indices]
-        )
-        sio.dump(self.agglomerative_model, "artifacts/untuned/clustering/agglomerative_sampled_untuned.skops")
+    def fit(self, kmeans: bool = False, dbscan: bool = False, agglomerative: bool = False):
+        if kmeans:
+            self.dbscan_model.fit(self.x_train_transformed)
+        if dbscan:
+            self.kmeans_model.fit(self.x_train_transformed)
+        if agglomerative:    
+            self.agglomerative_model.fit(self.x_train_transformed[self.sample_indices])
         
-    def agglomerative_dendrogram(self):
+
+    def savemodels(self, kmeans: bool = False, dbscan: bool = False, agglomerative: bool = False):
+        if kmeans:
+            sio.dump(self.dbscan_model, "artifacts/untuned/clustering/dbscan.skops")
+        if dbscan:
+            sio.dump(self.kmeans_model, "artifacts/untuned/clustering/kmeans.skops")
+        if agglomerative:   
+            sio.dump(self.agglomerative_model, "artifacts/untuned/clustering/agglomerative_sampled.skops")
+        
+
+    def loadmodels(self, kmeans: bool = False, dbscan: bool = False, agglomerative: bool = False, best: bool = False):
+        modelfolder = "tuned" if best else "untuned"
+        if kmeans:
+            filename = "kmeans.skops"
+            path = os.path.join("artifacts", modelfolder, "clustering", filename)
+            self.kmeans_model = sio.load(
+                path,
+                trusted=sio.get_untrusted_types(file=path),
+            )
+        if dbscan:
+            filename = "dbscan.skops"
+            path = os.path.join("artifacts", modelfolder, "clustering", filename)
+            self.dbscan_model = sio.load(
+                path,
+                trusted=sio.get_untrusted_types(file=path),
+            )
+        if agglomerative:   
+            filename = "agglomerative_sampled.skops"
+            path = os.path.join("artifacts", modelfolder, "clustering", filename)
+            self.agglomerative_model = sio.load(
+                path,
+                trusted=sio.get_untrusted_types(file=path),
+            )
+    
+    def agglomerative_dendrogram(self, best: bool = False):
         counts = np.zeros(self.agglomerative_model.children_.shape[0])
         n_samples = len(self.agglomerative_model.labels_)
         
@@ -67,16 +98,27 @@ class Clustering:
             [self.agglomerative_model.children_, self.agglomerative_model.distances_, counts]
         ).astype(float)
 
+        cluster_count = getattr(self.agglomerative_model, "n_clusters", K)
+        threshold = 0.5 * (
+            linkage_matrix[-(cluster_count - 1), 2]
+            + linkage_matrix[-cluster_count, 2]
+        )
+
         fig, ax = plt.subplots(figsize=(10, 5))
-        dendrogram(linkage_matrix, truncate_mode="level", p=5, ax=ax)
+        dendrogram(linkage_matrix, truncate_mode="level", p=5, ax=ax, color_threshold=threshold)
+        ax.axhline(y=threshold, color="black", linestyle="--", linewidth=1.5)
+        
         ax.set_title(f"Agglomerative Dendrogram ({n_samples} sampled rows)")
         ax.set_xlabel("Number of sampled rows in node")
         ax.set_ylabel("Distance")
         plt.tight_layout()
-        plt.savefig("outputs/clustering/dendrogram.png", dpi=400, bbox_inches="tight")
+        output_dir = "outputs/clustering/tuned" if best else "outputs/clustering/untuned"
+        os.makedirs(output_dir, exist_ok=True)
+        plt.savefig(os.path.join(output_dir, "dendrogram.png"), dpi=400, bbox_inches="tight")
+        plt.close()
         #plt.show()
 
-    def dbscan_k_distance_plot(self):
+    def dbscan_k_distance_plot(self, best: bool = False):
         query_count = self.x_train_transformed.shape[0]
         neighbor_count = self.dbscan_model.min_samples
         if self.x_train_transformed.shape[0] < neighbor_count:
@@ -103,14 +145,17 @@ class Clustering:
         ax.set_ylabel(f"Distance to {neighbor_count}th nearest row")
         ax.legend()
         plt.tight_layout()
+        output_dir = "outputs/clustering/tuned" if best else "outputs/clustering/untuned"
+        os.makedirs(output_dir, exist_ok=True)
         plt.savefig(
-            "outputs/clustering/dbscan_k_distance.png",
+            os.path.join(output_dir, "dbscan_k_distance.png"),
             dpi=400,
             bbox_inches="tight",
         )
+        plt.close()
         #plt.show()
 
-    def pca_cluster_plot(self):
+    def pca_cluster_plot(self, best: bool = False):
         features = (
             self.x_train_transformed.toarray()
             if issparse(self.x_train_transformed)
@@ -122,11 +167,30 @@ class Clustering:
         all_coordinates = coordinates
         agglomerative_coordinates = coordinates[self.sample_indices]
 
-        fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+        available_plots = []
+        if hasattr(self.kmeans_model, "labels_"):
+            available_plots.append(
+                ("K-means", self.kmeans_model.labels_, all_coordinates)
+            )
+        if hasattr(self.dbscan_model, "labels_"):
+            available_plots.append(
+                ("DBSCAN", self.dbscan_model.labels_, all_coordinates)
+            )
+        if hasattr(self.agglomerative_model, "labels_"):
+            available_plots.append(
+                ("Agglomerative", self.agglomerative_model.labels_, agglomerative_coordinates)
+            )
+
+        fig, axes = plt.subplots(
+            1,
+            len(available_plots),
+            figsize=(6 * len(available_plots), 5),
+            squeeze=False,
+        )
+        axes = axes[0]
         plots = [
-            ("K-means", axes[0], self.kmeans_model.labels_, all_coordinates),
-            ("DBSCAN", axes[1], self.dbscan_model.labels_, all_coordinates),
-            ("Agglomerative", axes[2], self.agglomerative_model.labels_, agglomerative_coordinates),
+            (title, axes[index], labels, plot_coordinates)
+            for index, (title, labels, plot_coordinates) in enumerate(available_plots)
         ]
 
         for title, ax, labels, plot_coordinates in plots:
@@ -172,11 +236,14 @@ class Clustering:
             fontsize=14,
         )
         plt.tight_layout()
+        output_dir = "outputs/clustering/tuned" if best else "outputs/clustering/untuned"
+        os.makedirs(output_dir, exist_ok=True)
         plt.savefig(
-            "outputs/clustering/pca_cluster_structure.png",
+            os.path.join(output_dir, "pca_cluster_structure.png"),
             dpi=400,
             bbox_inches="tight",
         )
+        plt.close()
 
     def wcss_elbow_plot(self, k_values=range(1, 15)):
         wcss = []
@@ -194,7 +261,7 @@ class Clustering:
         pd.DataFrame({
             "k": k_values,
             "wcss": wcss,
-        }).to_csv("outputs/clustering/kmeans_wcss.csv", index=False)
+        }).to_csv("outputs/clustering/untuned/kmeans_wcss.csv", index=False)
 
         fig, ax = plt.subplots(figsize=(10, 6))
         ax.plot(k_values, wcss, marker="o", linewidth=2)
@@ -205,7 +272,7 @@ class Clustering:
         ax.grid(True, alpha=0.3)
         plt.tight_layout()
         plt.savefig(
-            "outputs/clustering/kmeans_wcss_elbow.png",
+            "outputs/clustering/untuned/kmeans_wcss_elbow.png",
             dpi=400,
             bbox_inches="tight",
         )
@@ -274,10 +341,12 @@ class Clustering:
 
         return pd.DataFrame(records)
 
-    def export_cluster_summaries(self, algorithm, labels, row_indices=None):
+    def export_cluster_summaries(self, algorithm, labels, row_indices=None, output_dir="outputs/clustering/untuned"):
         #Save numeric medians and categorical modes/frequencies per cluster.
         if algorithm not in {"kmeans", "dbscan", "agglomerative"}:
             raise ValueError(f"Unsupported clustering algorithm: {algorithm}")
+
+        os.makedirs(output_dir, exist_ok=True)
 
         rows = self.x_train if row_indices is None else self.x_train.iloc[row_indices]
         labels = np.asarray(labels)
@@ -314,7 +383,7 @@ class Clustering:
         ]
         numeric_summary = grouped[numeric_columns].median()
         numeric_summary.to_csv(
-            f"outputs/clustering/{algorithm}_numeric_summary.csv"
+            os.path.join(output_dir, f"{algorithm}_numeric_summary.csv")
         )
 
         categorical_records = []
@@ -331,7 +400,7 @@ class Clustering:
                 })
 
         pd.DataFrame(categorical_records).to_csv(
-            f"outputs/clustering/{algorithm}_categorical_summary.csv",
+            os.path.join(output_dir, f"{algorithm}_categorical_summary.csv"),
             index=False,
         )
 
@@ -349,7 +418,9 @@ if __name__ == "__main__":
     print(filtered_features)
 
     cl = Clustering(cleaned_data, columns, filtered_features, 30000)
-    cl.fit()
+    cl.fit(True, True, True)
+    cl.savemodels(True, True, True)
+    #cl.loadmodels(True, True, True, False)
     cl.dbscan_k_distance_plot()
     cl.agglomerative_dendrogram()
     cl.pca_cluster_plot()
@@ -367,4 +438,4 @@ if __name__ == "__main__":
     )
 
     metrics = cl.clustering_metrics()
-    metrics.to_csv("outputs/clustering/clustering_metrics.csv", index=False)
+    metrics.to_csv("outputs/clustering/untuned/clustering_metrics.csv", index=False)

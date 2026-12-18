@@ -1,0 +1,129 @@
+HOTEL BOOKING CLUSTERING INTERPRETATIONS
+========================================
+
+Overview
+--------
+The uploaded files contain summaries for three distinct clustering solutions applied to hotel booking data (totaling ~52,160 bookings across each set, matching standard City Hotel / Resort Hotel datasets such as the Portugal hotel demand dataset):
+- Cluster Set 1 (Sources 1 & 2): 5 clusters (Clusters 0 to 4). Heavily imbalanced—one dominant mainstream cluster (~98.7% of rows) and four tiny niche/edge-case clusters.
+- Cluster Set 2 (Sources 3 & 4): 3 clusters (Clusters -1, 0, and 1). Density-based clustering structure (e.g., HDBSCAN/DBSCAN) separating standard couples/individuals, family/group bookings, and a small outlier/noise cluster (-1).
+- Cluster Set 3 (Sources 5 & 6): 8 clusters (Clusters 0 to 7). Balanced, fine-grained segmentation (e.g., K-Means / K-Prototypes / GMM) capturing distinct behavioral profiles across lead time, length of stay, party composition, room type, and booking channel.
+
+Note: Numerical values in Sources 2, 4, and 6 represent cluster medians (evidenced by fractional medians such as 16.5, 7.5, 28.5, and exact median ratios like 0.2499999375 for 1/(1+2+1) or similar engineered formulas).
+
+
+================================================================================
+CLUSTER SET 1 (Sources 1 & 2): 5-Cluster Solution (Mainstream + Edge Cases)
+================================================================================
+Total Rows: 30,000 (70 + 29,616 + 1 + 120 + 193)
+
+Summary of Structure:
+This model isolates nearly all standard bookings into Cluster 1 (98.7%) while carving out four small, specialized segments driven by long stays, children-only edge cases, or specific room types.
+
+1. Cluster 0 (n = 70 | 0.23% of bookings) — High-Risk Extended Family Stays
+   - Profile: Families/groups of 3 (2 adults, 1 child) staying 10.0 nights (3.0 weekend, 7.5 weekday) with a high median ADR of 146.32.
+   - Booking Behavior: Booked ~3 months out (91.5 days lead time) primarily via Online TA (65.7%) and Agent 9 (52.9%), with no deposit (100%). Notably, Angola (AGO) is the top country (17.1%).
+   - Outcome & Risk: High cancellation rate of 54.3% (IsCanceled = 1). Despite having special requests (median 1.0) and Bed & Breakfast (91.4%), over half cancel.
+
+2. Cluster 1 (n = 29,616 | 98.72% of bookings) — Core Mainstream Transient Couples
+   - Profile: The dominant baseline segment. 2 adults, no children, staying 3.0 nights (1 weekend, 2 weekday) at a median ADR of 105.30.
+   - Booking Behavior: Moderate lead time (50.0 days), predominantly Portugal (24.4%), Online TA (66.0%), TA/TO channel (83.5%), Room Type A (71.8% reserved), No Deposit (98.7%), with 1 special request.
+   - Outcome & Risk: Low cancellation rate (29.5% canceled; 70.5% checked out).
+
+3. Cluster 2 (n = 1 | 0.003% of bookings) — Single Data-Anomaly / Unaccompanied Minor Outlier
+   - Profile: A single direct booking from France (FRA) for 13 nights (4 weekend, 9 weekday) with 0 adults, 2 children, and 0.00 ADR (complimentary/data entry anomaly), reserved Room E and assigned Room A.
+   - Outcome & Risk: Checked out (not canceled), lead time of 1 day.
+
+4. Cluster 3 (n = 120 | 0.40% of bookings) — Advance-Booked Room Type B / Youth-Recorded Bookings
+   - Profile: Long lead time (120.0 days), 3.5-night stays, low ADR (86.50), overwhelmingly booked in Room Type B (95.0% reserved, 80.8% assigned) and BB meal plan (98.3%). Recorded as 0 adults / 2 children (likely a coding artifact for youth/student groups or specific OTA mapping).
+   - Booking Behavior: Strongly Online TA (84.2%) and Agent 9 (80.0%).
+   - Outcome & Risk: Solid checkout rate of 60.0% (40.0% canceled).
+
+5. Cluster 4 (n = 193 | 0.64% of bookings) — High-Cancellation Extended Transient Stays
+   - Profile: 2 adults, no children, booking long 13.0-night stays (4 weekend, 10 weekday) on relatively short notice (25.0 days lead time) at a moderate ADR (95.00), with 0 special requests.
+   - Booking Behavior: First-time transient guests (97.4% non-repeated, 92.7% transient) with No Deposit (100%).
+   - Outcome & Risk: Highest cancellation rate in Set 1 at 59.6% (only 40.4% check out), making two-week no-deposit transient bookings a major cancellation risk.
+
+
+================================================================================
+CLUSTER SET 2 (Sources 3 & 4): 3-Cluster Density Solution (Noise, Standard, Families)
+================================================================================
+Total Rows: 52,160 (41 + 47,271 + 4,848)
+
+Summary of Structure:
+Cluster -1 represents noise/outliers (typical of DBSCAN/HDBSCAN), while the main dataset splits cleanly into standard adult/couple bookings (Cluster 0, 90.6%) and family/group bookings with children (Cluster 1, 9.3%).
+
+1. Cluster -1 (n = 41 | 0.08% of bookings) — Extreme Long-Stay Noise / High-Cancellation Outliers
+   - Profile: Ultra-long stays (median 19.0 nights: 5 weekend, 13 weekday), 1 adult (total guests 2.0), short lead time (28.0 days), ADR 108.35, and 0 special requests. Heavily skewed toward Angola (AGO, 46.3%).
+   - Booking Behavior: Transient (97.6%), No Deposit (100%), Online TA (73.2%).
+   - Outcome & Risk: Very high cancellation rate of 75.6% (31 of 41 canceled).
+
+2. Cluster 0 (n = 47,271 | 90.63% of bookings) — Standard Adult / Couple Short-Stay Segment
+   - Profile: 2 adults, 0 children, 3.0-night stays (1 weekend, 2 weekday) at a median ADR of 101.53, with 0 special requests.
+   - Booking Behavior: 49.0-day lead time, Room Type A (73.8% reserved), Online TA (64.9%), TA/TO (83.4%), No Deposit (98.6%), top country PRT (24.9%).
+   - Outcome & Risk: Reliable checkout rate of 70.6% (29.4% canceled).
+
+3. Cluster 1 (n = 4,848 | 9.29% of bookings) — Higher-ADR Family Segment (With Children)
+   - Profile: Defined by party composition—2 adults and 1 child (TotalGuests = 3.0, HasChildrenOrBabies = 1.0)—staying 3.0 nights at a substantially higher median ADR of 140.00 (+38% vs. Cluster 0) and 1.0 special request.
+   - Booking Behavior: Longer planning horizon (62.5 days lead time), higher Online TA share (77.1%), and higher room upgrades/reassignments (only 37.4% assigned Room A vs. 49.1% reserved Room A, indicating larger room allocations).
+   - Outcome & Risk: Slightly higher cancellation rate than couples (33.3% canceled; 66.7% checked out).
+
+
+================================================================================
+CLUSTER SET 3 (Sources 5 & 6): 8-Cluster Behavioral Segmentation
+================================================================================
+Total Rows: 52,160 (11,847 + 4,607 + 3,052 + 5,931 + 12,885 + 4,734 + 3,148 + 5,956)
+
+Summary of Structure:
+This 8-cluster model provides the most actionable commercial segmentation, separating bookings by party size, room tier, length of stay, lead time, special requests, and distribution channel.
+
+1. Cluster 0 (n = 11,847 | 22.71% of bookings) — No-Frills Standard Couples (Moderate Cancellation)
+   - Profile: 2 adults, no children, 3.0-night stays, low-to-moderate ADR (96.23), 40.0-day lead time, and 0 special requests.
+   - Booking Behavior: Standard Room A (80.0% reserved), balanced channel mix (53.1% Online TA; 43.0% Agent 9), PRT top country (26.4%).
+   - Outcome & Risk: 34.8% cancellation rate (65.2% check-out)—notably higher cancellation than Cluster 4, showing that identical-length stays without special requests cancel more often.
+
+2. Cluster 1 (n = 4,607 | 8.83% of bookings) — High-Spend Upgraded-Room Travelers (Room D)
+   - Profile: 3 adults (TotalGuests = 3.0, no children), 3.0-night stays, highest median ADR in the dataset (162.00), 71.0-day lead time, 1.0 special request.
+   - Booking Behavior: Predominantly booked and assigned Room Type D (79.2% reserved, 77.0% assigned), heavily Online TA (89.3%) and Agent 9 (82.7%), with France (FRA) as the top origin (16.0%).
+   - Outcome & Risk: 37.6% cancellation rate (62.4% check-out). High revenue per night, but elevated cancellation exposure.
+
+3. Cluster 2 (n = 3,052 | 5.85% of bookings) — Week-Long Vacationers
+   - Profile: Extended 7.0-night stays (2 weekend, 5 weekday) for 2 adults, moderate ADR (100.30), 89.0-day lead time, 1.0 special request.
+   - Booking Behavior: Online TA (72.4%), Room A (65.5%), No Deposit (99.7%).
+   - Outcome & Risk: Elevated cancellation rate of 41.2% (58.8% check-out), reflecting greater cancellation risk on full-week leisure reservations.
+
+4. Cluster 3 (n = 5,931 | 11.37% of bookings) — Early-Bird Long-Lead Planners (Highest Cancellation)
+   - Profile: Booked ~7 months in advance (208.0-day lead time), 2 adults, 3.0 nights, ADR 96.33, 1.0 special request.
+   - Booking Behavior: Mostly Room A (83.6% reserved), TA/TO distribution (93.1%), slightly lower transient share (75.0%, indicating some group/contract overlap) and slightly higher deposit incidence (5.7% non-"No Deposit").
+   - Outcome & Risk: Highest cancellation rate in Set 3 at 42.1% (57.9% check-out), driven by long booking lead times.
+
+5. Cluster 4 (n = 12,885 | 24.70% of bookings) — Engaged Short-Stay Couples (Core Low-Risk Revenue)
+   - Profile: The largest cluster. 2 adults, 3.0 nights, ADR 105.40, 38.0-day lead time, and 1.0 special request.
+   - Booking Behavior: Heavy Online TA usage (83.3%) and Agent 9 (69.2%), Room A (80.5% reserved).
+   - Outcome & Risk: Very strong retention—only 19.98% canceled (80.0% check-out). Compared to Cluster 0, adding a special request and higher OTA engagement correlates with a ~15 percentage point drop in cancellations.
+
+6. Cluster 5 (n = 4,734 | 9.08% of bookings) — Family Leisure Travelers (2 Adults + 1 Child)
+   - Profile: Families with children (2 adults, 1 child, TotalGuests = 3.0), 3.0-night stays, high ADR (142.00), 63.0-day lead time, 1.0 special request.
+   - Booking Behavior: Online TA (77.5%), non-A rooms common (49.5% reserved Room A, 37.7% assigned Room A).
+   - Outcome & Risk: Solid 66.9% check-out rate (33.1% canceled). Matches Cluster 1 in Set 2.
+
+7. Cluster 6 (n = 3,148 | 6.04% of bookings) — Last-Minute Solo / Weekday Travelers (With Requests)
+   - Profile: 1 adult, short 2.0-night weekday-only stays (0 weekend nights, WeekendNightRatio = 0.0), very short lead time (13.0 days), ADR 94.15, 1.0 special request.
+   - Booking Behavior: Highest repeat-guest share across all clusters (19.3% repeated guests vs. <2% in most other clusters), strong domestic Portugal share (38.1%), Online TA (64.0%).
+   - Outcome & Risk: Lowest cancellation rate across all clusters at just 15.6% (84.4% check-out), typical of reliable domestic business/solo travelers.
+
+8. Cluster 7 (n = 5,956 | 11.42% of bookings) — Last-Minute Domestic / Direct Solo Weekday Travelers
+   - Profile: Similar to Cluster 6—1 adult, 2.0-night weekday-only stays, 13.0-day lead time—but lower ADR (88.53) and 0 special requests.
+   - Booking Behavior: Distinct channel profile: lowest Online TA share (25.9%), highest unknown/direct agent share (33.9% Unknown), highest Portugal domestic share (45.6%), high non-transient/corporate/group mix (35.2% non-transient), and 10.0% repeat guests.
+   - Outcome & Risk: Very low cancellation rate of 21.4% (78.6% check-out), representing corporate/direct domestic weekday demand.
+
+
+================================================================================
+KEY CROSS-SET TAKEAWAYS & ACTIONABLE INSIGHTS
+================================================================================
+1. Best Model Choice: Cluster Set 3 (8 clusters) is far more actionable for revenue management and marketing than Set 1 (over-concentrated in one 98.7% cluster) or Set 2 (only splits families vs. non-families).
+2. Primary Cancellation Drivers:
+   - Long Lead Times & Long Stays: Early-bird bookings (~208 days out, Set 3 Cluster 3: 42.1% canceled) and 7–19 night stays (Set 3 Cluster 2: 41.2%; Set 1 Cluster 4: 59.6%; Set 2 Cluster -1: 75.6%) carry the highest cancellation risk under "No Deposit" policies.
+   - Special Requests as a Retention Signal: Across comparable short-stay couples (Set 3 Cluster 4 vs. Cluster 0), having at least 1 special request reduces cancellations from 34.8% to 20.0%.
+3. High-Value / Low-Risk Segments:
+   - Last-Minute Solo Weekday Travelers (Set 3 Clusters 6 & 7): Lowest cancellation rates (15.6%–21.4%) and highest repeat rates (10%–19%), ideal for corporate loyalty or direct-booking incentives.
+   - Families & Room D Groups (Set 3 Clusters 1 & 5; Set 2 Cluster 1): Command ~35%–60% higher ADR (140–162 vs. 95–105), warranting targeted upsells and deposit/cancellation safeguards.
