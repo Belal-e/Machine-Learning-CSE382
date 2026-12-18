@@ -111,7 +111,9 @@ def run_experiment(names = None):
 
     # ----- Step 1: How many pca components -----
     k, cumulative, table = choose_components(x_train_transformed= x_train_transformed)
+    
     print("\nVariance kept vs components needed:\n", table.to_string(index= False))
+    table.to_csv(os.path.join(OUTPUT_DIR, "pca_component_selection.csv"), index=False)
     print(f"We kept {k} components (95% of the variance)")
 
     # Does applying the features with pca and lda help the models or hurt them or make no difference
@@ -169,7 +171,7 @@ def run_experiment(names = None):
             train_auc = roc_auc_score(y_train, train_prob)
 
              # Validation confusion matrix.
-            confusion_matrices[(name, rep_name,)] = confusion_matrix(y_val, val_pred)
+            confusion_matrices[(name, rep_name)] = confusion_matrix(y_val, val_pred)
 
             # Save the complete fitted pipeline
             # This includes the model and its PCA/LDA reducer
@@ -280,6 +282,7 @@ def load_model(name, representation):
 
     return model, transformer
 
+
 def plot_results(results, extras):
     # Plot 1: How much variance the first n components keep
     cumulative = extras["cumulative"]
@@ -311,7 +314,15 @@ def plot_results(results, extras):
     plt.title("PCA: explained variance")
     plt.legend()
     plt.tight_layout()
+
+    plt.savefig(
+        os.path.join(OUTPUT_DIR, "pca_explained_variance.png"),
+        dpi=300,
+        bbox_inches="tight"
+    )
+
     plt.show()
+    plt.close()
 
     # Plot 2: CV ROC-AUC of each model with original, PCA and LDA
     order = list(results["features"].unique())
@@ -327,7 +338,15 @@ def plot_results(results, extras):
     plt.ylabel("ROC-AUC")
     plt.title("Original vs PCA vs LDA features")
     plt.tight_layout()
+
+    plt.savefig(
+        os.path.join(OUTPUT_DIR, "pca_lda_model_comparison.png"),
+        dpi=300,
+        bbox_inches="tight"
+    )
+
     plt.show()
+    plt.close()
 
     # Plot 3: The single LDA component for each class
     plt.figure()
@@ -356,27 +375,54 @@ def plot_results(results, extras):
     plt.title("LDA: the one component, by class (validation)")
     plt.legend()
     plt.tight_layout()
+
+    plt.savefig(
+        os.path.join(OUTPUT_DIR, "lda_class_separation.png"),
+        dpi=300,
+        bbox_inches="tight"
+    )
+
     plt.show()
+    plt.close()
 
 
-def plot_confusion_matrices(matrices, names, versions):
-    # Every confusion matrix gets its own figure
+
+
+def plot_confusion_matrices(matrices, names, representations):
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+
     for name in names:
-        for version in versions:
+        for rep_name in representations:
+            cm = matrices[(name, rep_name)]
 
-            fig, ax = plt.subplots(figsize=(5, 4))
+            fig, ax = plt.subplots(figsize=(6, 5))
 
-            ConfusionMatrixDisplay(
-                confusion_matrix=matrices[(name, version)],
+            display = ConfusionMatrixDisplay(
+                confusion_matrix=cm,
                 display_labels=["not canceled", "canceled"]
-            ).plot(
+            )
+
+            display.plot(
                 ax=ax,
+                cmap="Blues",
                 colorbar=False
             )
 
-            ax.set_title(f"{name} | {version} | validation")
+            ax.set_title(f"{name} | {rep_name} | validation")
 
-            plt.tight_layout()
+            fig.tight_layout()
+
+            # Create a filename for this model and representation
+            filename = f"{name}_{rep_name}_confusion_matrix.png"
+            filename = filename.replace(" ", "_").replace("/", "_")
+            filename = filename.replace("(", "_").replace(")", "")
+
+            fig.savefig(
+                os.path.join(OUTPUT_DIR, filename),
+                dpi=300,
+                bbox_inches="tight"
+            )
+
             plt.show()
             plt.close(fig)
 
