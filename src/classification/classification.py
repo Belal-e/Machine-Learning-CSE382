@@ -8,9 +8,10 @@ from sklearn.metrics import precision_score
 from sklearn.metrics import recall_score
 from sklearn.metrics import f1_score
 from sklearn.metrics import roc_auc_score
-from src.preprocessing.splitter import split_data
+from src.preprocessing.splitter import split_data, filter_train_outliers
 from src.preprocessing.cleaner import clean
 from src.preprocessing.transformer import Transformer
+from src.features.feature_engineering import (add_booking_features, get_classification_features)
 from sklearn.model_selection import KFold
 import skops.io as sio
 
@@ -21,8 +22,11 @@ warnings.filterwarnings('ignore', category=ConvergenceWarning)
 class Classification:
     def __init__(self, x_train: pd.DataFrame, y_train, columns, features= None):
         target = 'IsCanceled'
+        if features is None:
+            features = get_classification_features(include_sparse=False, include_engineered=True)
         self.transformer = Transformer(columns, features)
-        x_train_transformed = self.transformer.fit_transform(x_train)
+        x_train_engineered = add_booking_features(x_train)
+        x_train_transformed = self.transformer.fit_transform(x_train_engineered)
         sio.dump(self.transformer, "artifacts/transformers/classification_transformer.skops")
 
         self.logisitic_regression_model = LogisticRegression(max_iter=200,random_state=56)
@@ -52,7 +56,7 @@ class Classification:
     def Logistic_Classification(self, val_Data: pd.DataFrame, y_val):
         if 'IsCanceled' in val_Data.columns:
             val_Data = val_Data.drop(columns='IsCanceled')
-        x_val_t = self.transformer.transform(val_Data)
+        x_val_t = self.transformer.transform(add_booking_features(val_Data))
         prediction = self.logisitic_regression_model.predict(x_val_t)
         probability = self.logisitic_regression_model.predict_proba(x_val_t)[:, 1]
         print(self.classification_metrics(y_val,prediction, probability))
@@ -61,7 +65,7 @@ class Classification:
     def KNN_Classification(self, val_Data: pd.DataFrame, y_val):
         if 'IsCanceled' in val_Data.columns:
             val_Data = val_Data.drop(columns='IsCanceled')
-        x_val_t = self.transformer.transform(val_Data)
+        x_val_t = self.transformer.transform(add_booking_features(val_Data))
         prediction = self.KNN_classification_model.predict(x_val_t)
         probability = self.KNN_classification_model.predict_proba(x_val_t)[:, 1]
         print(self.classification_metrics(y_val,prediction, probability))
@@ -70,7 +74,7 @@ class Classification:
     def DecisionTreeClassifier(self, val_Data: pd.DataFrame, y_val):
         if 'IsCanceled' in val_Data.columns:
             val_Data = val_Data.drop(columns='IsCanceled')
-        x_val_t = self.transformer.transform(val_Data)
+        x_val_t = self.transformer.transform(add_booking_features(val_Data))
         prediction = self.DecisionTreeClassifier_model.predict(x_val_t)
         probability = self.DecisionTreeClassifier_model.predict_proba(x_val_t)[:, 1]
         print(self.classification_metrics(y_val,prediction, probability))
@@ -84,6 +88,8 @@ from sklearn.model_selection import StratifiedKFold
 
 
 def cross_validate(x_train, y_train, columns, features = None, n_splits=5):
+    if features is None:
+        features = get_classification_features(include_sparse=False, include_engineered=True)
     kf = KFold(n_splits=n_splits, shuffle=True, random_state=42)
     rows = []
 
@@ -120,14 +126,12 @@ if __name__ == "__main__":
     cleaned_data, columns = clean(datapath)
     target = 'IsCanceled'
 
-    filtered_features = ['LeadTime', 'ArrivalDateYear', 'ArrivalDateMonth', 'ArrivalDateWeekNumber', 'ArrivalDateDayOfMonth',
-    'StaysInWeekendNights', 'StaysInWeekNights', 'Adults', 'Children', 'Babies', 'Meal', 'Country', 'MarketSegment', 'DistributionChannel',
-    'IsRepeatedGuest', 'PreviousCancellations', 'PreviousBookingsNotCanceled', 'ReservedRoomType', 'DepositType', 'Agent', 'CustomerType']
-
     x_train, x_val, y_train, y_val = split_data(cleaned_data, target, 0.2, 1)
-    # cv_results, cv_summary = cross_validate(x_train, y_train, columns, filtered_features)
-    # print(cv_results)
-    # print(cv_summary)
+    x_train, y_train = filter_train_outliers(x_train, y_train, target_column="IsCanceled", quantile=0.99)
+    filtered_features = get_classification_features(include_sparse=False, include_engineered=True)
+    cv_results, cv_summary = cross_validate(x_train, y_train, columns, filtered_features)
+    print(cv_results)
+    print(cv_summary)
 
     model = Classification(x_train, y_train, columns, filtered_features)
     model.Logistic_Classification(x_val, y_val)

@@ -42,6 +42,45 @@ CLUSTERING_CORE_FEATURES = [
 CLUSTERING_ENGINEERED_FEATURES = [
     "TotalNights",
     "HasSpecialRequests",
+    "HasChildrenOrBabies",
+]
+
+CLASSIFICATION_CORE_FEATURES = [
+    # Numeric & Calendar
+    "LeadTime",
+    "ArrivalDateYear",
+    "ArrivalDateWeekNumber",
+    "ArrivalDateDayOfMonth",
+    "StaysInWeekendNights",
+    "StaysInWeekNights",
+    "Adults",
+    "Children",
+    "Babies",
+    "PreviousCancellations",
+    "PreviousBookingsNotCanceled",
+    "IsRepeatedGuest",
+    "BookingChanges",
+    "DaysInWaitingList",
+    "RequiredCarParkingSpaces",
+    "TotalOfSpecialRequests",
+    "ADR",
+    # Categorical
+    "ArrivalDateMonth",
+    "Meal",
+    "Country",
+    "MarketSegment",
+    "DistributionChannel",
+    "ReservedRoomType",
+    "DepositType",
+    "Agent",
+    "CustomerType",
+]
+
+CLASSIFICATION_ENGINEERED_FEATURES = [
+    "TotalNights",
+    "TotalGuests",
+    "WeekendNightRatio",
+    "HasSpecialRequests",
     "HasChildrenOrBabies"
 ]
 
@@ -53,6 +92,15 @@ REGRESSION_SPARSE_CANDIDATES = [ #not really useful, mostly 0
     "RequiredCarParkingSpaces",
 ]
 
+CLASSIFICATION_SPARSE_CANDIDATES = [
+    # Potentially useful, but often heavily skewed
+    "RequiredCarParkingSpaces",
+    "PreviousCancellations",
+    "PreviousBookingsNotCanceled",
+    "IsRepeatedGuest",
+]
+
+
 REGRESSION_LEAKAGE_DROP = [ #post booking outcomes (future leakage), not known at booking time
     "IsCanceled",
     "AssignedRoomType",
@@ -63,6 +111,15 @@ REGRESSION_LEAKAGE_DROP = [ #post booking outcomes (future leakage), not known a
     "ReservationStatusMonth",
     "ReservationStatusDay",
 ]
+
+CLASSIFICATION_LEAKAGE_DROP = [ #Information unavailable when the cancellation prediction is made
+    "AssignedRoomType",
+    "ReservationStatus",
+    "ReservationStatusYear",
+    "ReservationStatusMonth",
+    "ReservationStatusDay",
+]
+
 
 def add_booking_features(df: pd.DataFrame) -> pd.DataFrame:
     data = df.copy()
@@ -102,6 +159,21 @@ def get_regression_features(include_sparse: bool = False, include_engineered: bo
 
     if include_engineered:
         features.extend(REGRESSION_ENGINEERED_FEATURES)
+
+    return features
+
+
+def get_classification_features(include_sparse: bool = True, include_engineered: bool = True) -> list[str]:
+
+    #Returns the exact list of columns to feed into the classification ColumnTransformer.
+
+    features = list(CLASSIFICATION_CORE_FEATURES)
+
+    if include_sparse:
+        features.extend(CLASSIFICATION_SPARSE_CANDIDATES)
+
+    if include_engineered:
+        features.extend(CLASSIFICATION_ENGINEERED_FEATURES)
 
     return features
 

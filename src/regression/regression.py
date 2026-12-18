@@ -4,8 +4,9 @@ from sklearn.linear_model import LinearRegression
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.ensemble import RandomForestRegressor
 from src.preprocessing.cleaner import clean
-from src.preprocessing.splitter import split_data
+from src.preprocessing.splitter import split_data, filter_train_outliers
 from src.preprocessing.transformer import Transformer
+from src.features.feature_engineering import (add_booking_features, get_regression_features)
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import KFold
 import skops.io as sio
@@ -15,13 +16,12 @@ Regression Model is trained when making an object
 Models will return output according to data (Right now it just says Score)
 '''
 class Regression:
-    #important features according to correlation not used right now because it reduces accuracy
-    filtered_features = ['ReservedRoomType','AssignedRoomType','Children','Adults','ReservationStatusYear','ArrivalDateYear','MarketSegment','Agent','TotalOfSpecialRequests']
-
-    def __init__(self, x_train: pd.DataFrame, y_train, columns, features = None):
-        target = 'ADR'
+    def __init__(self, x_train: pd.DataFrame, y_train, columns, features=None):
+        if features is None:
+            features = get_regression_features(include_sparse=False, include_engineered=True)
         self.transformer = Transformer(columns, features)
-        x_train_transformed = self.transformer.fit_transform(x_train)
+        x_train_engineered = add_booking_features(x_train)
+        x_train_transformed = self.transformer.fit_transform(x_train_engineered)
         sio.dump(self.transformer, "artifacts/transformers/regression_transformer.skops")
 
         self.linear_regression_model = LinearRegression()
@@ -53,7 +53,7 @@ class Regression:
     def Linear_Regression(self, val_Data: pd.DataFrame, y_val):
         if 'ADR' in val_Data.columns:
             val_Data = val_Data.drop(columns='ADR')
-        x_val_t = self.transformer.transform(val_Data)
+        x_val_t = self.transformer.transform(add_booking_features(val_Data))
         prediction = self.linear_regression_model.predict(x_val_t)
         print(self.regression_metrics(y_val,prediction))
         return prediction
@@ -61,7 +61,7 @@ class Regression:
     def KNN_Regression(self, val_Data: pd.DataFrame, y_val):
         if 'ADR' in val_Data.columns:
             val_Data = val_Data.drop(columns='ADR')
-        x_val_t = self.transformer.transform(val_Data)
+        x_val_t = self.transformer.transform(add_booking_features(val_Data))
         prediction = self.KNN_regression_model.predict(x_val_t)
         print(self.regression_metrics(y_val,prediction))
         return prediction
@@ -69,7 +69,7 @@ class Regression:
     def RandomForestRegressor(self, val_Data: pd.DataFrame, y_val):
         if 'ADR' in val_Data.columns:
             val_Data = val_Data.drop(columns='ADR')
-        x_val_t = self.transformer.transform(val_Data)
+        x_val_t = self.transformer.transform(add_booking_features(val_Data))
         prediction = self.RandomForestRegressor_model.predict(x_val_t)
         print(self.regression_metrics(y_val,prediction))
         return prediction
@@ -77,7 +77,9 @@ class Regression:
         
         
 #--------------------------------------------Functions----------------------------------------------------------
-def cross_validate(x_train, y_train, columns, features = None, n_splits=5):
+def cross_validate(x_train, y_train, columns, features=None, n_splits=5):
+    if features is None:
+        features = get_regression_features(include_sparse=False, include_engineered=True)
     kf = KFold(n_splits=n_splits, shuffle=True, random_state=42)
     rows = []
 
@@ -88,7 +90,7 @@ def cross_validate(x_train, y_train, columns, features = None, n_splits=5):
         y_tr, y_va = y_train.iloc[tr_idx], y_train.iloc[va_idx]
 
         reg = Regression(x_tr, y_tr, columns, features)
-        x_va_t = reg.transformer.transform(x_va)
+        x_va_t = reg.transformer.transform(add_booking_features(x_va))
 
         models = {
             "Linear": reg.linear_regression_model,
@@ -112,12 +114,13 @@ if __name__ == "__main__":
     #preprocess data
     cleaned_data, columns = clean(datapath)
     target = 'ADR'
-    filtered_features = ['ReservedRoomType','AssignedRoomType','Children','Adults','ReservationStatusYear','ArrivalDateYear','MarketSegment','Agent']
     #split data
     x_train, x_val, y_train, y_val = split_data(cleaned_data, target, test_size = 0.2)
-    # cv_results, cv_summary = cross_validate(x_train, y_train, columns)
-    # print(cv_results)
-    # print(cv_summary)
+    x_train, y_train = filter_train_outliers(x_train, y_train, target_column="ADR", quantile=0.99)
+    filtered_features = get_regression_features(include_sparse=False, include_engineered=True)
+    cv_results, cv_summary = cross_validate(x_train, y_train, columns, filtered_features)
+    print(cv_results)
+    print(cv_summary)
     #Fit and transform the training data
     '''
     trans = Transformer(columns)

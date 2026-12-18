@@ -41,18 +41,18 @@ class Clustering:
 
     def fit(self, kmeans: bool = False, dbscan: bool = False, agglomerative: bool = False):
         if kmeans:
-            self.dbscan_model.fit(self.x_train_transformed)
-        if dbscan:
             self.kmeans_model.fit(self.x_train_transformed)
+        if dbscan:
+            self.dbscan_model.fit(self.x_train_transformed)
         if agglomerative:    
             self.agglomerative_model.fit(self.x_train_transformed[self.sample_indices])
         
 
     def savemodels(self, kmeans: bool = False, dbscan: bool = False, agglomerative: bool = False):
         if kmeans:
-            sio.dump(self.dbscan_model, "artifacts/untuned/clustering/dbscan.skops")
+            sio.dump(self.kmeans_model, "artifacts/untuned/clustering/dbscan.skops")
         if dbscan:
-            sio.dump(self.kmeans_model, "artifacts/untuned/clustering/kmeans.skops")
+            sio.dump(self.dbscan_model, "artifacts/untuned/clustering/kmeans.skops")
         if agglomerative:   
             sio.dump(self.agglomerative_model, "artifacts/untuned/clustering/agglomerative_sampled.skops")
         

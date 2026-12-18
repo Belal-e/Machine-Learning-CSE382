@@ -1,6 +1,4 @@
 import pandas as pd
-import numpy as np
-from sklearn.linear_model import LinearRegression
 from src.preprocessing.cleaner import clean
 from src.preprocessing.splitter import split_data
 from src.preprocessing.transformer import Transformer
