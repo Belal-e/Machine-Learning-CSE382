@@ -1,0 +1,26 @@
+{
+    "logistic_regression": {
+        "C": 3.4702669886504163,
+        "class_weight": "balanced",
+        "max_iter": 1000
+    },
+    "knn": {
+        "weights": "distance",
+        "p": 1,
+        "n_neighbors": 31
+    },
+    "decision_tree": {
+        "class_weight": "balanced",
+        "criterion": "entropy",
+        "max_depth": 10,
+        "min_samples_leaf": 22,
+        "min_samples_split": 3
+    },
+    "random_forest": {
+        "class_weight": null,
+        "max_depth": 20,
+        "max_features": 0.3,
+        "min_samples_leaf": 3,
+        "n_estimators": 154
+    }
+}

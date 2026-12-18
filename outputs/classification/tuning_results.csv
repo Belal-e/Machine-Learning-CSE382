@@ -1,0 +1,9 @@
+model,version,cv_roc_auc,Accuracy,Precision,Recall,F1,ROC_AUC,train_seconds
+logistic_regression,baseline,0.832,0.7751,0.6721,0.5006,0.5738,0.8259,0.3193
+logistic_regression,tuned,0.8333,0.747,0.5607,0.7536,0.643,0.8273,6.4742
+knn,baseline,0.7871,0.769,0.6324,0.5639,0.5962,0.7914,0.0041
+knn,tuned,0.8293,0.788,0.6905,0.5416,0.6071,0.829,44.2663
+decision_tree,baseline,0.7396,0.7688,0.6083,0.6617,0.6339,0.7452,0.4229
+decision_tree,tuned,0.8609,0.7643,0.5806,0.7952,0.6711,0.8615,5.4005
+random_forest,baseline,0.884,0.8224,0.7517,0.6164,0.6774,0.8848,0.5369
+random_forest,tuned,0.8896,0.8242,0.7501,0.6279,0.6836,0.8919,44.4788
