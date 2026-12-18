@@ -147,6 +147,10 @@ def add_booking_features(df: pd.DataFrame) -> pd.DataFrame:
 
     return data
 
+# def to_dense_array(X):
+#     if hasattr(X, "toarray"):
+#         return X.toarray()
+#     return X
 
 def get_regression_features(include_sparse: bool = False, include_engineered: bool = True) -> list[str]:
     
