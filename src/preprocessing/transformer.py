@@ -1,6 +1,7 @@
 from sklearn.preprocessing import OneHotEncoder, StandardScaler, FunctionTransformer
 from sklearn.compose import ColumnTransformer
 from sklearn.base import BaseEstimator, TransformerMixin
+import calendar
 import pandas as pd
 import numpy as np
 from typing import Sequence, Optional
@@ -8,6 +9,66 @@ from typing import Sequence, Optional
 #sin cos encoding for cyclical features
 def sin_cos_encoder(column, cycle):
     return np.column_stack((np.sin(2 * np.pi * column / cycle), np.cos(2 * np.pi * column / cycle)))
+
+#numerical encoding for months
+def month_sin_cos_encoder(data):
+    if isinstance(data, pd.DataFrame):
+        values = data.iloc[:, 0]
+    elif isinstance(data, pd.Series):
+        values = data
+    else:
+        values = pd.Series(np.asarray(data).reshape(-1))
+
+    months = {}
+
+    for i in range(1, 13):
+        months[calendar.month_name[i].lower()] = i
+        months[calendar.month_abbr[i].lower()] = i
+
+    def convert_month(value):
+        if pd.isna(value):
+            return np.nan
+
+        # Handle numeric values and numeric strings
+        try:
+            return float(value)
+        except (ValueError, TypeError):
+            pass
+
+        # Handle month names and abbreviations
+        return months.get(str(value).strip().lower(), np.nan)
+
+    month_numbers = values.map(convert_month)
+
+    invalid = month_numbers.isna() | ~month_numbers.between(1, 12)
+
+    if invalid.any():
+        invalid_values = values[invalid].unique().tolist()
+        raise ValueError(
+            f"Invalid ArrivalDateMonth values: {invalid_values}"
+        )
+
+    return sin_cos_encoder(month_numbers.to_numpy(), 12)
+
+#normalize strings
+def normalize_string_columns(data: pd.DataFrame) -> pd.DataFrame:
+    data = data.copy()
+
+    string_columns = data.select_dtypes(
+        include=["str", "string"]
+    ).columns
+
+    for column in string_columns:
+        data[column] = data[column].astype(object)
+
+    if "Agent" in data.columns:
+        data["Agent"] = (
+            data["Agent"]
+            .astype(str)
+            .str.strip()
+        )
+
+    return data
 
 class Transformer(TransformerMixin, BaseEstimator):
     def __init__(self, columns: Sequence[Sequence[str]], features: Optional[Sequence[str]] = None):
@@ -20,6 +81,7 @@ class Transformer(TransformerMixin, BaseEstimator):
         return self.column_transformer
 
     def fit(self, X: pd.DataFrame, y=None):
+        X = normalize_string_columns(X)
         column_transformer = self.set_unfitted_column_transformer(X)
         column_transformer.fit(X, y)
         return self
@@ -27,6 +89,7 @@ class Transformer(TransformerMixin, BaseEstimator):
     def transform(self, test_data: pd.DataFrame):
         if self.column_transformer is None:
             raise ValueError("The transformer has not been fitted yet. Call fit first.")
+        test_data = normalize_string_columns(test_data)
         return transform(test_data, self.column_transformer)
 
 def fit_transform(
@@ -34,6 +97,7 @@ def fit_transform(
     columns: Sequence[Sequence[str]],
     features: Optional[Sequence[str]] = None,
 ):  
+    train_data = normalize_string_columns(train_data)
     column_transformer = _create_column_transformer(train_data, columns, features)
     return column_transformer.fit_transform(train_data), column_transformer
 
@@ -66,7 +130,7 @@ def _create_column_transformer(
     scaler = StandardScaler()
     day_transformer = FunctionTransformer(sin_cos_encoder, kw_args={'cycle': 31})
     week_year_transformer = FunctionTransformer(sin_cos_encoder, kw_args={'cycle': 52})
-    month_transformer = FunctionTransformer(sin_cos_encoder, kw_args={'cycle': 12})
+    month_transformer = FunctionTransformer(month_sin_cos_encoder)
     scaler_columns = (
         available(1)
         + available(3)

@@ -417,7 +417,7 @@ if __name__ == "__main__":
     print(len(filtered_features))
     print(filtered_features)
 
-    cl = Clustering(cleaned_data, columns, filtered_features, 30000)
+    cl = Clustering(cleaned_data, columns, filtered_features, 16000)
     cl.fit(True, True, True)
     cl.savemodels(True, True, True)
     #cl.loadmodels(True, True, True, False)

@@ -92,8 +92,7 @@ REGRESSION_SPARSE_CANDIDATES = [ #not really useful, mostly 0
     "RequiredCarParkingSpaces",
 ]
 
-CLASSIFICATION_SPARSE_CANDIDATES = [
-    # Potentially useful, but often heavily skewed
+CLASSIFICATION_SPARSE_CANDIDATES = [ #Potentially useful, but often heavily skewed
     "RequiredCarParkingSpaces",
     "PreviousCancellations",
     "PreviousBookingsNotCanceled",
