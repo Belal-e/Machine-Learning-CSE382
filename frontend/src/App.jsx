@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, BarChart3, Brain, Boxes, Database, FlaskConical, Gauge,
-  LayoutDashboard, RefreshCw, Settings2, WandSparkles,
+  LayoutDashboard, RefreshCw, Settings2,
 } from "lucide-react";
 import {
   assetUrl, getModels, getDatasetOverview, getDatasetPreview, getDatasetStatistics,
@@ -10,6 +10,7 @@ import {
   getClusteringVisualizations, getClusterSummaries,
 } from "./services/api";
 import "./index.css";
+import InstallButton from "./InstallButton";
 
 const NAV = [
   ["overview", "Overview", LayoutDashboard], ["dataset", "Dataset", Database],
@@ -173,6 +174,7 @@ function App() {
           </div>
         </div>
         <nav>{NAV.map(([id, label, Icon]) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { setPage(id); setError(""); }}><Icon size={18} /><span>{label}</span></button>)}</nav>
+        <InstallButton></InstallButton>
       </aside>
       <main className="main-content">
         <header className="topbar">
