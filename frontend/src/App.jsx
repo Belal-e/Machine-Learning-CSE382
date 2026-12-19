@@ -115,7 +115,7 @@ function App() {
 
   async function pollJob(id, kind) {
     const fetchStatus = kind === "training" ? getTrainingJob : kind === "tuning" ? getTuningJob : getClusteringJob;
-    for (let i = 0; i < 360; i += 1) {
+    for (let i = 0; i < 2400; i += 1) {
       const current = await fetchStatus(id);
       setJob(current);
       if (["completed", "failed"].includes(current.status)) return current;
