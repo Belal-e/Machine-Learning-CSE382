@@ -94,7 +94,25 @@ MODEL_REGISTRY = {
         "transformer_path": "transformers/clustering_transformer.skops",
         "indices_path": "untuned/clustering/agglomerative_sample_indices.npy",
         "supports_prediction": False
-    }
+    },
+
+    # ---------------- TUNED REGRESSION PIPELINES ----------------
+    "tuned_ridge_regression": {"name": "Tuned Ridge Regression", "task": "regression", "algorithm": "Ridge Regression", "model_path": "tuned/regression/ridge_tuned.skops", "transformer_path": None, "pipeline": True, "supports_prediction": True},
+    "tuned_knn_regression": {"name": "Tuned KNN Regression", "task": "regression", "algorithm": "K-Nearest Neighbors", "model_path": "tuned/regression/knn_tuned.skops", "transformer_path": None, "pipeline": True, "supports_prediction": True},
+    "tuned_random_forest_regression": {"name": "Tuned Random Forest Regression", "task": "regression", "algorithm": "Random Forest", "model_path": "tuned/regression/random_forest_tuned.skops", "transformer_path": None, "pipeline": True, "supports_prediction": True},
+    "tuned_hist_gradient_boosting": {"name": "Tuned Hist Gradient Boosting", "task": "regression", "algorithm": "Histogram Gradient Boosting", "model_path": "tuned/regression/hist_gradient_boosting_tuned.skops", "transformer_path": None, "pipeline": True, "supports_prediction": True},
+
+    # ---------------- TUNED CLASSIFICATION ----------------
+    "tuned_logistic_regression": {"name": "Tuned Logistic Regression", "task": "classification", "algorithm": "Logistic Regression", "model_path": "tuned/classification/logistic_regression.skops", "transformer_path": "transformers/classification_transformer.skops", "supports_prediction": True},
+    "tuned_knn_classification": {"name": "Tuned KNN Classification", "task": "classification", "algorithm": "K-Nearest Neighbors", "model_path": "tuned/classification/knn.skops", "transformer_path": "transformers/classification_transformer.skops", "supports_prediction": True},
+    "tuned_decision_tree_classification": {"name": "Tuned Decision Tree Classification", "task": "classification", "algorithm": "Decision Tree", "model_path": "tuned/classification/decision_tree.skops", "transformer_path": "transformers/classification_transformer.skops", "supports_prediction": True},
+    "tuned_random_forest_classification": {"name": "Tuned Random Forest Classification", "task": "classification", "algorithm": "Random Forest", "model_path": "tuned/classification/random_forest.skops", "transformer_path": "transformers/classification_transformer.skops", "supports_prediction": True},
+
+    # ---------------- TUNED CLUSTERING ----------------
+    "tuned_kmeans": {"name": "Tuned K-Means", "task": "clustering", "algorithm": "K-Means", "model_path": "tuned/clustering/kmeans.skops", "transformer_path": None, "supports_prediction": False},
+    "tuned_dbscan": {"name": "Tuned DBSCAN", "task": "clustering", "algorithm": "DBSCAN", "model_path": "tuned/clustering/dbscan.skops", "transformer_path": None, "supports_prediction": False},
+    "tuned_agglomerative": {"name": "Tuned Agglomerative Clustering", "task": "clustering", "algorithm": "Agglomerative Clustering", "model_path": "tuned/clustering/agglomerative_sampled.skops", "transformer_path": None, "indices_path": "tuned/clustering/agglomerative_sample_indices.npy", "supports_prediction": False},
+
 }
 
 
@@ -162,7 +180,7 @@ def list_models():
     for model_id, config in MODEL_REGISTRY.items():
 
         model_path = ARTIFACTS_DIR / config["model_path"]
-        transformer_path = ARTIFACTS_DIR / config["transformer_path"]
+        transformer_path = ARTIFACTS_DIR / config["transformer_path"] if config.get("transformer_path") else None
 
         models.append({
             "id": model_id,
@@ -170,7 +188,7 @@ def list_models():
             "task": config["task"],
             "algorithm": config["algorithm"],
             "artifact_available": model_path.is_file(),
-            "transformer_available": transformer_path.is_file(),
+            "transformer_available": transformer_path.is_file() if transformer_path else bool(config.get("pipeline")),
             "supports_prediction": config["supports_prediction"]
         })
 
@@ -187,7 +205,7 @@ def get_model(model_id: str):
     config = get_model_info(model_id)
 
     model_path = ARTIFACTS_DIR / config["model_path"]
-    transformer_path = ARTIFACTS_DIR / config["transformer_path"]
+    transformer_path = ARTIFACTS_DIR / config["transformer_path"] if config.get("transformer_path") else None
 
     return {
         "id": model_id,
@@ -195,8 +213,9 @@ def get_model(model_id: str):
         "task": config["task"],
         "algorithm": config["algorithm"],
         "artifact_available": model_path.is_file(),
-        "transformer_available": transformer_path.is_file(),
+        "transformer_available": transformer_path.is_file() if transformer_path else bool(config.get("pipeline")),
         "supports_prediction": config["supports_prediction"],
         "model_file": config["model_path"],
-        "transformer_file": config["transformer_path"]
+        "transformer_file": config.get("transformer_path"),
+        "pipeline": bool(config.get("pipeline", False))
     }

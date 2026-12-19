@@ -149,35 +149,6 @@ def generate_predictions(request: PredictionRequest):
 
     try:
         model, transformer = load_model_and_transformer(config)
-        print("\n--- INDIVIDUAL TRANSFORMER TESTS ---")
-
-        for name, fitted_transformer, columns in transformer.column_transformer.transformers_:
-            if name == "remainder":
-                continue
-
-            print(f"\nTesting transformer: {name}")
-            print("Columns:", columns)
-
-            try:
-                result = fitted_transformer.transform(X[columns])
-
-                print("Output shape:", result.shape)
-                print("Output dtype:", result.dtype)
-
-            except Exception:
-                import traceback
-                traceback.print_exc()
-                break
-
-        agent_encoder = transformer.column_transformer.named_transformers_["agent_encoder"]
-
-        print("Agent categories:")
-        print(agent_encoder.categories_)
-
-        print("Category dtype:", agent_encoder.categories_[0].dtype)
-        print("Category value types:")
-        print({type(value) for value in agent_encoder.categories_[0]})
-        print("\n--- FULL TRANSFORMATION TEST ---")
         X_transformed = transformer.transform(X)
         predictions = model.predict(X_transformed)
 

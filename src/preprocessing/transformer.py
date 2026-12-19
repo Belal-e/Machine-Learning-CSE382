@@ -90,16 +90,7 @@ class Transformer(TransformerMixin, BaseEstimator):
         if self.column_transformer is None:
             raise ValueError("The transformer has not been fitted yet. Call fit first.")
         test_data = normalize_string_columns(test_data)
-        return transform(test_data, self.column_transformer)
-
-def fit_transform(
-    train_data: pd.DataFrame,
-    columns: Sequence[Sequence[str]],
-    features: Optional[Sequence[str]] = None,
-):  
-    train_data = normalize_string_columns(train_data)
-    column_transformer = _create_column_transformer(train_data, columns, features)
-    return column_transformer.fit_transform(train_data), column_transformer
+        return self.column_transformer.transform(test_data)
 
 def _create_column_transformer(
     data: pd.DataFrame,
@@ -209,6 +200,3 @@ def _create_column_transformer(
         transformers.append(('passthrough', 'passthrough', passthrough_columns))
 
     return ColumnTransformer(transformers=transformers, remainder='drop')
-
-def transform(test_data: pd.DataFrame, column_transformer: ColumnTransformer):
-    return column_transformer.transform(test_data)
