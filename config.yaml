@@ -1,3 +1,0 @@
-random_state: 42
-test_size: 0.2
-datapath: r'data\Raw_data\H2.csv'

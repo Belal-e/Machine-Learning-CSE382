@@ -14,32 +14,37 @@ from src.preprocessing.transformer import Transformer
 from src.features.feature_engineering import (add_booking_features, get_classification_features)
 from sklearn.model_selection import KFold
 import skops.io as sio
+import os
 
 import warnings
 from sklearn.exceptions import ConvergenceWarning
 warnings.filterwarnings('ignore', category=ConvergenceWarning)
 
 class Classification:
-    def __init__(self, x_train: pd.DataFrame, y_train, columns, features= None):
+    def __init__(self, x_train: pd.DataFrame, y_train, columns, features=None, save=True):
         target = 'IsCanceled'
         if features is None:
             features = get_classification_features(include_sparse=False, include_engineered=True)
         self.transformer = Transformer(columns, features)
         x_train_engineered = add_booking_features(x_train)
         x_train_transformed = self.transformer.fit_transform(x_train_engineered)
-        sio.dump(self.transformer, "artifacts/transformers/classification_transformer.skops")
 
         self.logisitic_regression_model = LogisticRegression(max_iter=200,random_state=56)
         self.logisitic_regression_model.fit(x_train_transformed, y_train)
-        sio.dump(self.logisitic_regression_model, "artifacts/untuned/classification/logisitic_regression_classifier_untuned.skops")
 
         self.KNN_classification_model =  KNeighborsClassifier(n_neighbors=5)
         self.KNN_classification_model.fit(x_train_transformed,y_train)
-        sio.dump(self.KNN_classification_model, "artifacts/untuned/classification/KNN_classifier_untuned.skops")
 
         self.DecisionTreeClassifier_model =  DecisionTreeClassifier(max_depth=25, class_weight='balanced', random_state=42)
         self.DecisionTreeClassifier_model.fit(x_train_transformed,y_train)
-        sio.dump(self.DecisionTreeClassifier_model, "artifacts/untuned/classification/decision_tree_classifier_untuned.skops")
+
+        if save:
+            os.makedirs("artifacts/transformers", exist_ok=True)
+            os.makedirs("artifacts/untuned/classification", exist_ok=True)
+            sio.dump(self.transformer, "artifacts/transformers/classification_transformer.skops")
+            sio.dump(self.logisitic_regression_model, "artifacts/untuned/classification/logisitic_regression_classifier_untuned.skops")
+            sio.dump(self.KNN_classification_model, "artifacts/untuned/classification/KNN_classifier_untuned.skops")
+            sio.dump(self.DecisionTreeClassifier_model, "artifacts/untuned/classification/decision_tree_classifier_untuned.skops")
 
     #classification metrics required
     def classification_metrics(self,y_true, y_pred, y_prob):
