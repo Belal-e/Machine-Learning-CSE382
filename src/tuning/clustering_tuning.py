@@ -111,7 +111,7 @@ def tune_models(names=None):
     clustering_feature_names = get_clustering_features(include_engineered=True)
     transformer = Transformer(columns, clustering_feature_names)
     transformed = transformer.fit_transform(cleaned_data)
-    #skops.dump(transformer, "artifacts/transformers/clustering_transformer.skops")
+    skops.dump(transformer, "artifacts/transformers/clustering_transformer.skops")
 
     if hasattr(transformed, "toarray"):
         all_dataset_rows = transformed.toarray()
