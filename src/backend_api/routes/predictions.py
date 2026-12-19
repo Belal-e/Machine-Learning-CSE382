@@ -56,9 +56,12 @@ def load_model_and_transformer(config):
     """Load the selected model and its corresponding transformer."""
 
     model_path = get_artifact_path(config["model_path"])
-    transformer_path = get_artifact_path(config["transformer_path"])
-
     model = load_skops_model(model_path)
+
+    if config.get("pipeline"):
+        return model, None
+
+    transformer_path = get_artifact_path(config["transformer_path"])
     transformer = load_skops_model(transformer_path)
 
     return model, transformer
@@ -81,11 +84,27 @@ def prepare_input(records, task):
             detail="Duplicate feature names are not allowed"
         )
 
+    # Sparse predictor fields are optional in API input and represent a zero
+    # count/flag when omitted.
+    sparse_prediction_defaults = {
+        "Babies": 0,
+        "IsRepeatedGuest": 0,
+        "PreviousCancellations": 0,
+        "PreviousBookingsNotCanceled": 0,
+        "RequiredCarParkingSpaces": 0,
+    }
+    for column, default in sparse_prediction_defaults.items():
+        if column not in X.columns:
+            X[column] = default
+
     # feature selection for regression and classification, still WIP
     if task == "regression":
         X = add_booking_features(X)
 
-        features = get_regression_features(include_sparse=False, include_engineered=True)
+        # Untuned models are fitted with the sparse candidates.  Keep the same
+        # feature contract for prediction so the transformer does not receive
+        # a different column set than it saw during training.
+        features = get_regression_features(include_sparse=True, include_engineered=True)
 
         missing = set(features) - set(X.columns)
 
@@ -149,8 +168,14 @@ def generate_predictions(request: PredictionRequest):
 
     try:
         model, transformer = load_model_and_transformer(config)
-        X_transformed = transformer.transform(X)
-        predictions = model.predict(X_transformed)
+        if config.get("pipeline"):
+            # Tuned regression artifacts are complete sklearn pipelines:
+            # feature engineering and preprocessing are performed internally.
+            predictions = model.predict(pd.DataFrame(request.records))
+            X_transformed = None
+        else:
+            X_transformed = transformer.transform(X)
+            predictions = model.predict(X_transformed)
 
         response = {
             "model_id": request.model_id,
