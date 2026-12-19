@@ -318,6 +318,17 @@ body {
   cursor:not-allowed
 }
 
+#installer {
+  margin:32px 0 0 0;
+  border:0;
+  border-radius:8px;
+  background:#335b8d;
+  color:white;
+  padding:10px 15px;
+  font:600 12px 'Segoe UI',sans-serif;
+  cursor:pointer
+}
+
 .table-wrap {
   width:100%;
   overflow:auto;
@@ -521,6 +532,7 @@ tbody tr:hover {
 .sidebar {
   width:215px
 }
+
 
 .main-content {
   padding:24px
